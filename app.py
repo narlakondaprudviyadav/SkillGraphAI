@@ -1,4 +1,5 @@
-import os, re, sqlite3, hashlib, secrets, json, csv, io, shutil, unicodedata, hmac
+import os, re, sqlite3, hashlib, secrets, json, csv, io, shutil, unicodedata, hmac, time, threading
+from collections import defaultdict, deque
 from datetime import datetime, timedelta
 from pathlib import Path
 from functools import wraps
@@ -52,7 +53,7 @@ DB_MODE = os.environ.get("SKILLGRAPH_DB_MODE", "postgres").strip().lower()
 if DB_MODE not in {"postgres", "sqlite"}:
     raise RuntimeError("SKILLGRAPH_DB_MODE must be 'postgres' or the explicit local/test option 'sqlite'.")
 DB = Path(os.environ.get("SKILLGRAPH_SQLITE_PATH", str(BASE / "skillgraph.db"))).resolve()
-UPLOAD_DIR = BASE / "uploads"
+UPLOAD_DIR = Path(os.environ.get("UPLOAD_DIR", str(BASE / "uploads"))).expanduser().resolve()
 UPLOAD_DIR.mkdir(exist_ok=True)
 
 app = Flask(__name__)
@@ -65,6 +66,30 @@ app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
                   SESSION_COOKIE_SECURE=APP_ENV=="production",
                   PERMANENT_SESSION_LIFETIME=timedelta(hours=12))
+
+# Lightweight per-process throttling for public account endpoints. For multiple
+# Render instances, use a shared proxy or Redis-backed rate limiter.
+_auth_rate_buckets = defaultdict(deque)
+_auth_rate_lock = threading.Lock()
+_auth_rate_rules = {"login": (10, 60), "register": (8, 3600), "forgot_password": (5, 3600)}
+
+@app.before_request
+def throttle_account_routes():
+    rule = _auth_rate_rules.get(request.endpoint or "")
+    if app.testing or request.method != "POST" or not rule:
+        return None
+    limit, window = rule
+    key = (request.endpoint, request.remote_addr or "unknown")
+    now = time.monotonic()
+    with _auth_rate_lock:
+        events = _auth_rate_buckets[key]
+        while events and now - events[0] >= window:
+            events.popleft()
+        if len(events) >= limit:
+            app.logger.warning("Account endpoint rate limit reached: endpoint=%s", request.endpoint)
+            return "Too many attempts. Please wait and try again.", 429, {"Retry-After": str(window)}
+        events.append(now)
+    return None
 
 def csrf_field():
     token=session.get("_csrf_token")
