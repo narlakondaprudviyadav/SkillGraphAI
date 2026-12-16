@@ -6,7 +6,17 @@
 </head><body>
 {% if logged_user %}
 <header class="topbar"><a class="brand" href="{{url_for('index')}}" aria-label="SkillGraph AI home"><span class="brandmark">S</span>SkillGraph <b>AI</b></a>
-<nav><a href="{{url_for('dashboard')}}">Dashboard</a><a href="{{url_for('profile')}}">Profile</a><a href="{{url_for('analysis_page')}}">Analysis</a><a href="{{url_for('roadmap')}}">Roadmap</a><a href="{{url_for('resources')}}">Resources</a><a href="{{url_for('career_explorer')}}">Careers</a><a href="{{url_for('simulation')}}">Simulation</a><a href="{{url_for('documents')}}">Documents</a><a href="{{url_for('progress')}}">Progress</a><a href="{{url_for('goals')}}">Goals</a></nav>
+<nav aria-label="Main navigation">
+<a href="{{url_for('dashboard')}}"{% if request.endpoint in ['dashboard','admin'] %} class="active" aria-current="page"{% endif %}>Dashboard</a>
+<a href="{{url_for('profile')}}"{% if request.endpoint in ['profile','onboarding'] %} class="active" aria-current="page"{% endif %}>Profile</a>
+<a href="{{url_for('analysis_page')}}"{% if request.endpoint == 'analysis_page' %} class="active" aria-current="page"{% endif %}>Analysis</a>
+<a href="{{url_for('roadmap')}}"{% if request.endpoint == 'roadmap' %} class="active" aria-current="page"{% endif %}>Roadmap</a>
+<a href="{{url_for('resources')}}"{% if request.endpoint == 'resources' %} class="active" aria-current="page"{% endif %}>Resources</a>
+<a href="{{url_for('career_explorer')}}"{% if request.endpoint in ['career_explorer','career'] %} class="active" aria-current="page"{% endif %}>Careers</a>
+<a href="{{url_for('simulation')}}"{% if request.endpoint == 'simulation' %} class="active" aria-current="page"{% endif %}>Simulation</a>
+<a href="{{url_for('documents')}}"{% if request.endpoint == 'documents' %} class="active" aria-current="page"{% endif %}>Documents</a>
+<a href="{{url_for('progress')}}"{% if request.endpoint == 'progress' %} class="active" aria-current="page"{% endif %}>Progress</a>
+<a href="{{url_for('goals')}}"{% if request.endpoint == 'goals' %} class="active" aria-current="page"{% endif %}>Goals</a></nav>
 <div class="top-actions"><a class="bell" href="{{url_for('notifications')}}">🔔{% if unread %}<i>{{unread}}</i>{% endif %}</a><a class="avatar" href="{{url_for('profile')}}">{{logged_user['name'][0]|upper}}</a><form method="post" action="{{url_for('logout')}}" class="logout-form">{{ csrf_field() }}<button class="logout">Logout</button></form></div></header>
 {% endif %}
 <main class="{% if logged_user %}app-main{% else %}public-main{% endif %}">
