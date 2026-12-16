@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Activity{% endblock %}{% block content %}
+<div class="page-head"><div><div class="eyebrow">PROFILE HISTORY</div><h1>Activity</h1><p>A simple audit trail of profile changes and actions.</p></div></div>
+<section class="panel">{% for r in rows %}<div class="notification"><span>•</span><div><b>{{r.action}}</b><small>{{r.created_at[:19].replace('T',' ')}}</small></div></div>{% else %}<div class="empty">No activity yet.</div>{% endfor %}</section>
+{% endblock %}

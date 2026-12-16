@@ -1,0 +1,203 @@
+{
+  "Python Developer": {
+    "skills": {
+      "Python": 1,
+      "SQL": 0.8,
+      "Git": 0.6,
+      "Flask": 0.7,
+      "REST APIs": 0.6,
+      "OOP": 0.7,
+      "Data Structures": 0.8,
+      "HTML": 0.4,
+      "JavaScript": 0.5
+    },
+    "projects": [
+      "Flask REST API",
+      "Python Automation Dashboard",
+      "Full-Stack Student Portal"
+    ],
+    "certs": [
+      "Python Programming",
+      "SQL Fundamentals",
+      "Git & GitHub"
+    ],
+    "resources": [
+      "Python Documentation",
+      "Flask Documentation",
+      "SQL Practice",
+      "GitHub Skills"
+    ],
+    "description": "Builds backend services, automation tools, and web applications using Python.",
+    "source": "SkillGraph project-maintained role baseline; not a live hiring feed.",
+    "prerequisites": {
+      "Flask": [
+        "Python"
+      ],
+      "REST APIs": [
+        "Python"
+      ]
+    }
+  },
+  "Full Stack Developer": {
+    "skills": {
+      "HTML": 0.7,
+      "CSS": 0.7,
+      "JavaScript": 1,
+      "React": 0.85,
+      "Node.js": 0.8,
+      "SQL": 0.8,
+      "Git": 0.6,
+      "REST APIs": 0.8,
+      "Python": 0.4
+    },
+    "projects": [
+      "E-commerce Web App",
+      "Real-time Task Manager",
+      "College Event Platform"
+    ],
+    "certs": [
+      "JavaScript",
+      "React",
+      "SQL Fundamentals"
+    ],
+    "resources": [
+      "MDN Web Docs",
+      "React Documentation",
+      "Node.js Documentation",
+      "GitHub Skills"
+    ],
+    "description": "Builds end-to-end web products across browser interfaces, APIs, and data storage.",
+    "source": "SkillGraph project-maintained role baseline; not a live hiring feed.",
+    "prerequisites": {
+      "React": [
+        "JavaScript"
+      ],
+      "Node.js": [
+        "JavaScript"
+      ]
+    }
+  },
+  "Data Analyst": {
+    "skills": {
+      "Python": 0.7,
+      "SQL": 1,
+      "Excel": 0.8,
+      "Pandas": 0.9,
+      "Statistics": 0.9,
+      "Data Visualization": 0.8,
+      "Power BI": 0.75,
+      "Git": 0.4
+    },
+    "projects": [
+      "Student Performance Analytics",
+      "Sales Dashboard",
+      "Customer Churn Analysis"
+    ],
+    "certs": [
+      "SQL",
+      "Power BI",
+      "Data Analytics"
+    ],
+    "resources": [
+      "Kaggle Learn",
+      "Pandas Documentation",
+      "Microsoft Learn",
+      "SQL Practice"
+    ],
+    "description": "Turns structured data into validated insights, reports, and decision-support dashboards.",
+    "source": "SkillGraph project-maintained role baseline; not a live hiring feed.",
+    "prerequisites": {
+      "Pandas": [
+        "Python"
+      ],
+      "Power BI": [
+        "Excel"
+      ]
+    }
+  },
+  "Machine Learning Engineer": {
+    "skills": {
+      "Python": 0.9,
+      "SQL": 0.6,
+      "NumPy": 0.8,
+      "Pandas": 0.8,
+      "Statistics": 0.9,
+      "Machine Learning": 1,
+      "Scikit-learn": 0.9,
+      "Git": 0.5,
+      "Data Structures": 0.6
+    },
+    "projects": [
+      "Student Risk Predictor",
+      "Recommendation System",
+      "ML Classification Dashboard"
+    ],
+    "certs": [
+      "Machine Learning",
+      "Python for Data Science",
+      "Statistics"
+    ],
+    "resources": [
+      "Scikit-learn",
+      "Kaggle Learn",
+      "Google ML Crash Course",
+      "Python Documentation"
+    ],
+    "description": "Builds and evaluates data-driven models and the software pipelines around them.",
+    "source": "SkillGraph project-maintained role baseline; not a live hiring feed.",
+    "prerequisites": {
+      "NumPy": [
+        "Python"
+      ],
+      "Pandas": [
+        "Python"
+      ],
+      "Scikit-learn": [
+        "Python",
+        "NumPy"
+      ],
+      "Machine Learning": [
+        "Python",
+        "Statistics"
+      ]
+    }
+  },
+  "Java Developer": {
+    "skills": {
+      "Java": 1,
+      "OOP": 0.9,
+      "SQL": 0.7,
+      "Git": 0.6,
+      "Spring Boot": 0.9,
+      "REST APIs": 0.7,
+      "Data Structures": 0.8,
+      "HTML": 0.3
+    },
+    "projects": [
+      "Spring Boot REST API",
+      "College Management System",
+      "E-commerce Backend"
+    ],
+    "certs": [
+      "Java Programming",
+      "Spring Boot",
+      "SQL"
+    ],
+    "resources": [
+      "Oracle Java Tutorials",
+      "Spring Documentation",
+      "SQL Practice",
+      "GitHub Skills"
+    ],
+    "description": "Builds backend and enterprise applications using Java and its service ecosystem.",
+    "source": "SkillGraph project-maintained role baseline; not a live hiring feed.",
+    "prerequisites": {
+      "Spring Boot": [
+        "Java"
+      ],
+      "REST APIs": [
+        "Java"
+      ]
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}Admin · SkillGraph AI{% endblock %}{% block content %}
+<div class="page-head"><div><div class="eyebrow">ADMIN CONSOLE</div><h1>Platform Overview</h1><p>Demo administration dashboard for monitoring system usage.</p></div></div>
+<div class="score-grid"><div class="score-card"><span>Students</span><strong>{{stats.users}}</strong></div><div class="score-card"><span>Documents</span><strong>{{stats.documents}}</strong></div><div class="score-card"><span>Projects</span><strong>{{stats.projects}}</strong></div><div class="score-card"><span>Skill Records</span><strong>{{stats.skills}}</strong></div></div>
+<section class="panel"><h2>Registered Users</h2>{% for u in users %}<div class="list-row"><div><b>{{u.name}}</b><small>{{u.email}} · {{u.role}} · joined {{u.created_at[:10]}}</small></div><span>{{u.last_login[:10] if u.last_login else 'Never'}}</span></div>{% endfor %}</section>
+{% endblock %}

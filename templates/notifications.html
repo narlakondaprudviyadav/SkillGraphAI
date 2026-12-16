@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Notifications{% endblock %}{% block content %}
+<div class="page-head"><div><div class="eyebrow">SYSTEM UPDATES</div><h1>Notifications</h1><p>Important events from your career intelligence profile.</p></div></div>
+<section class="panel">{% for n in rows %}<div class="notification"><span>✦</span><div><b>{{n.message}}</b><small>{{n.created_at[:19].replace('T',' ')}}</small></div></div>{% else %}<div class="empty">You're all caught up.</div>{% endfor %}</section>
+{% endblock %}

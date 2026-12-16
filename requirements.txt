@@ -1,0 +1,9 @@
+Flask>=3.0,<4
+pypdf>=5.0
+Pillow>=10.0
+pytesseract>=0.3.13
+PyMuPDF>=1.24
+gunicorn>=23,<24
+psycopg[binary]>=3.2,<4
+python-dotenv>=1.0,<2
+spacy>=3.8,<4

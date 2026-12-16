@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}SkillGraph AI{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script><link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
+</head><body>
+{% if logged_user %}
+<header class="topbar"><a class="brand" href="{{url_for('dashboard')}}"><span class="brandmark">S</span>SkillGraph <b>AI</b></a>
+<nav><a href="{{url_for('dashboard')}}">Dashboard</a><a href="{{url_for('profile')}}">Profile</a><a href="{{url_for('analysis_page')}}">Analysis</a><a href="{{url_for('roadmap')}}">Roadmap</a><a href="{{url_for('career_explorer')}}">Careers</a><a href="{{url_for('simulation')}}">Simulation</a><a href="{{url_for('documents')}}">Documents</a><a href="{{url_for('progress')}}">Progress</a><a href="{{url_for('goals')}}">Goals</a></nav>
+<div class="top-actions"><a class="bell" href="{{url_for('notifications')}}">🔔{% if unread %}<i>{{unread}}</i>{% endif %}</a><a class="avatar" href="{{url_for('profile')}}">{{logged_user['name'][0]|upper}}</a><form method="post" action="{{url_for('logout')}}" class="logout-form">{{ csrf_field() }}<button class="logout">Logout</button></form></div></header>
+{% endif %}
+<main class="{% if logged_user %}app-main{% else %}public-main{% endif %}">
+{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="toast {{category}}">{{message}}</div>{% endfor %}{% endwith %}
+{% block content %}{% endblock %}</main><footer class="footer">SkillGraph AI · Adaptive Career Intelligence & Skill Evolution Platform</footer>
+</body></html>
