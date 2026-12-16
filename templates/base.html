@@ -5,8 +5,8 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script><link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
 </head><body>
 {% if logged_user %}
-<header class="topbar"><a class="brand" href="{{url_for('dashboard')}}"><span class="brandmark">S</span>SkillGraph <b>AI</b></a>
-<nav><a href="{{url_for('dashboard')}}">Dashboard</a><a href="{{url_for('profile')}}">Profile</a><a href="{{url_for('analysis_page')}}">Analysis</a><a href="{{url_for('roadmap')}}">Roadmap</a><a href="{{url_for('career_explorer')}}">Careers</a><a href="{{url_for('simulation')}}">Simulation</a><a href="{{url_for('documents')}}">Documents</a><a href="{{url_for('progress')}}">Progress</a><a href="{{url_for('goals')}}">Goals</a></nav>
+<header class="topbar"><a class="brand" href="{{url_for('index')}}" aria-label="SkillGraph AI home"><span class="brandmark">S</span>SkillGraph <b>AI</b></a>
+<nav><a href="{{url_for('dashboard')}}">Dashboard</a><a href="{{url_for('profile')}}">Profile</a><a href="{{url_for('analysis_page')}}">Analysis</a><a href="{{url_for('roadmap')}}">Roadmap</a><a href="{{url_for('resources')}}">Resources</a><a href="{{url_for('career_explorer')}}">Careers</a><a href="{{url_for('simulation')}}">Simulation</a><a href="{{url_for('documents')}}">Documents</a><a href="{{url_for('progress')}}">Progress</a><a href="{{url_for('goals')}}">Goals</a></nav>
 <div class="top-actions"><a class="bell" href="{{url_for('notifications')}}">🔔{% if unread %}<i>{{unread}}</i>{% endif %}</a><a class="avatar" href="{{url_for('profile')}}">{{logged_user['name'][0]|upper}}</a><form method="post" action="{{url_for('logout')}}" class="logout-form">{{ csrf_field() }}<button class="logout">Logout</button></form></div></header>
 {% endif %}
 <main class="{% if logged_user %}app-main{% else %}public-main{% endif %}">
