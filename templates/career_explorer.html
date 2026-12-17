@@ -1,4 +1,53 @@
-{% extends "base.html" %}{% block title %}Career Explorer{% endblock %}{% block content %}
-<div class="page-head"><div><div class="eyebrow">INDUSTRY KNOWLEDGE BASE</div><h1>Career Explorer</h1><p>Compare curated project role baselines; this is not a live job-market feed. Choose a role to compare requirements with your own profile.</p></div></div>
-<label class="career-search">Search roles<input id="roleSearch" type="search" placeholder="e.g. Data Analyst"></label><div class="resource-grid" id="roleGrid">{% for role,data in roles.items() %}<div class="resource-card career-card" data-search="{{(role ~ ' ' ~ data.description)|lower}}"><span class="resource-icon">◎</span><h3>{{role}}</h3><p>{{data.description}}</p><small>{{data.skills|length}} tracked skills · {{data.projects|length}} project ideas</small><div class="tag-row">{% for s in data.skills.keys() %}{% if loop.index <= 5 %}<span class="tag">{{s}}</span>{% endif %}{% endfor %}</div><a href="{{url_for('career',role=role)}}">Explore role →</a></div>{% endfor %}</div>
-<script>document.getElementById("roleSearch").addEventListener("input",e=>{const q=e.target.value.toLowerCase();document.querySelectorAll(".career-card").forEach(card=>card.hidden=!card.dataset.search.includes(q));});</script>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Career Explorer · SkillGraph AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">CAREER & JOB EXPLORER</div><h1>Explore career paths</h1>
+  <p>Compare role skill baselines with your profile, then search current India listings when the job-search service is configured. The role catalogue is not a live job-market feed; baselines are guidance, not a guarantee of employer requirements.</p></div>
+</div>
+
+<section class="panel">
+  <div class="section-title"><div><h2>Find live jobs in India</h2><p>Search current listings by role and city. Results are supplied by Adzuna and open at the original listing.</p></div></div>
+  <form class="career-jobs-form" method="get" action="{{ url_for('career_explorer') }}">
+    <label>Role or keywords<input name="jobs_q" value="{{ jobs_query }}" placeholder="e.g. AI Engineer, fresher Python developer" maxlength="100" required></label>
+    <label>City or location<input name="jobs_location" value="{{ jobs_location }}" placeholder="India or a city" maxlength="100"></label>
+    <button class="btn primary" type="submit">Search jobs</button>
+  </form>
+  {% if not jobs_enabled %}<p class="notice">Live listings need an Adzuna developer key. Add <code>ADZUNA_APP_ID</code> and <code>ADZUNA_APP_KEY</code> to the local <code>.env</code> file and Render environment settings. The key is used only on the server.</p>
+  {% elif jobs_error %}<p class="notice" role="alert">{{ jobs_error }}</p>
+  {% elif jobs_query and not jobs %}<div class="empty">No current listings matched “{{ jobs_query }}” near {{ jobs_location }}. Try a broader role name or location.</div>
+  {% elif jobs %}
+  <div class="resource-grid job-grid" aria-label="Current job results">
+    {% for job in jobs %}<article class="resource-card job-card">
+      <p class="resource-meta">{{ job.location }} · {{ job.company }}</p><h3>{{ job.title }}</h3>
+      {% if job.salary_min or job.salary_max %}<p>Advertised salary: {% if job.salary_min %}₹{{ "{:,.0f}".format(job.salary_min|float) }}{% else %}not listed{% endif %} – {% if job.salary_max %}₹{{ "{:,.0f}".format(job.salary_max|float) }}{% else %}not listed{% endif %}{% if job.salary_predicted %} · estimate{% endif %}</p>{% endif %}
+      {% if job.description %}<p>{{ job.description }}</p>{% endif %}
+      {% if job.url %}<a href="{{ job.url }}" class="adzuna-attribution" target="_blank" rel="noopener noreferrer">Adzuna</a><a href="{{ job.url }}" target="_blank" rel="noopener noreferrer">View original listing ↗</a>{% endif %}
+    </article>{% endfor %}
+  </div>
+  <p class="resource-meta">Listings are live search results and may expire; verify details on the employer or listing page.</p>
+  {% elif not jobs_query %}<div class="empty">Enter a role and optionally a city to see available listings.</div>{% endif %}
+</section>
+
+<section class="panel">
+  <div class="section-title"><div><h2>Career paths</h2><p>{{ roles|length }} role baselines with skills, prerequisites, project ideas, and learning links. Search by role or skill.</p></div></div>
+  <label class="career-search">Search role, skill, or keyword<input id="roleSearch" type="search" placeholder="e.g. AI Engineer, PostgreSQL, cybersecurity" aria-controls="roleGrid"></label>
+  <div class="resource-grid" id="roleGrid">
+    {% for role,data in roles.items() %}
+    <article class="resource-card career-card" data-search="{{ (role ~ ' ' ~ data.description ~ ' ' ~ (data.skills|join(' ')) ~ ' ' ~ (data.projects|join(' ')))|lower }}">
+      <span class="resource-icon" aria-hidden="true">◎</span>
+      <h3>{{ role }}</h3><p>{{ data.description }}</p>
+      <p class="resource-meta">{{ data.skills|length }} role skills · {{ data.projects|length }} project ideas</p>
+      <div class="tag-row">{% for skill in data.skills.keys() %}{% if loop.index <= 5 %}<span class="tag">{{ skill }}</span>{% endif %}{% endfor %}</div>
+      <p class="resource-meta">{{ data.region or 'Project-maintained baseline; confirm with current local vacancies.' }}</p>
+      <a href="{{ url_for('career',role=role) }}">Compare with my profile →</a>
+    </article>
+    {% endfor %}
+  </div>
+  <div id="roleEmpty" class="empty" hidden>No career paths matched. Try a skill such as Python, SQL, cloud, or security.</div>
+</section>
+<script>
+const roleSearch=document.getElementById("roleSearch"), cards=[...document.querySelectorAll(".career-card")], empty=document.getElementById("roleEmpty");
+roleSearch.addEventListener("input",()=>{const q=roleSearch.value.trim().toLowerCase();let visible=0;for(const card of cards){card.hidden=!card.dataset.search.includes(q);if(!card.hidden)visible++;}empty.hidden=visible!==0;});
+</script>
+{% endblock %}

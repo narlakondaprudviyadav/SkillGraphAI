@@ -11,6 +11,7 @@ from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 import smtplib
 import urllib.request, urllib.error
+from urllib.parse import urlencode, urlsplit
 from email.message import EmailMessage
 from sgre import evaluate as evaluate_sgre
 from career_mlp import predict_profile as predict_mlp_profile
@@ -137,9 +138,53 @@ SKILL_ALIASES = {
     "data analytics":"Data Analytics","artificial intelligence":"Artificial Intelligence","ai":"Artificial Intelligence",
     "scikit-learn":"Scikit-learn","sklearn":"Scikit-learn","data visualization":"Data Visualization",
     "tensorflow":"TensorFlow","keras":"Keras","docker":"Docker","linux":"Linux",
-    "mongodb":"MongoDB","c":"C","c++":"C++","communication":"Communication","leadership":"Leadership"
+    "mongodb":"MongoDB","c":"C","c++":"C++","communication":"Communication","leadership":"Leadership",
+    "networking":"Networking","cybersecurity":"Security fundamentals","security fundamentals":"Security fundamentals",
+    "ci/cd":"CI/CD","accessibility":"Accessibility","testing":"Testing","test automation":"Testing",
+    "ui design":"UI design","user research":"User research","prototyping":"Prototyping",
+    "documentation":"Documentation","troubleshooting":"Troubleshooting","postgresql":"PostgreSQL",
+    "cloud platforms":"Cloud platforms","aws":"Cloud platforms","azure":"Cloud platforms"
 }
 ROLES = json.loads((BASE / 'career_roles.json').read_text(encoding='utf-8'))
+ADZUNA_APP_ID=os.environ.get("ADZUNA_APP_ID","").strip()
+ADZUNA_APP_KEY=os.environ.get("ADZUNA_APP_KEY","").strip()
+
+@lru_cache(maxsize=96)
+def _fetch_adzuna_jobs(query, location, cache_bucket):
+    """Fetch a short-lived cached India job-search result; credentials stay server-side."""
+    if not ADZUNA_APP_ID or not ADZUNA_APP_KEY:
+        return [], "Live listings are not configured yet. Add ADZUNA_APP_ID and ADZUNA_APP_KEY to the server environment."
+    params=urlencode({"app_id":ADZUNA_APP_ID,"app_key":ADZUNA_APP_KEY,"results_per_page":10,
+                      "what":query,"where":location,"sort_by":"date","content-type":"application/json"})
+    req=urllib.request.Request(f"https://api.adzuna.com/v1/api/jobs/in/search/1?{params}",headers={"Accept":"application/json","User-Agent":"SkillGraphAI/1.0"})
+    try:
+        with urllib.request.urlopen(req,timeout=8) as response:
+            payload=json.loads(response.read().decode("utf-8"))
+        jobs=[]
+        for item in payload.get("results",[])[:10]:
+            target=str(item.get("redirect_url", ""))
+            parsed=urlsplit(target)
+            host=(parsed.hostname or "").lower()
+            valid_host=host in {"adzuna.in","adzuna.co.in"} or host.endswith((".adzuna.in",".adzuna.co.in"))
+            if parsed.scheme not in {"http","https"} or not valid_host:
+                continue
+            company=item.get("company") or {}; area=item.get("location") or {}
+            if not isinstance(company,dict): company={}
+            if not isinstance(area,dict): area={}
+            def salary_value(key):
+                try:return max(0.0,float(item.get(key))) if item.get(key) is not None else None
+                except (TypeError,ValueError):return None
+            jobs.append({"title":str(item.get("title") or "Job listing")[:180],
+                         "company":str(company.get("display_name") or "Company not listed")[:120],
+                         "location":str(area.get("display_name") or location)[:160],
+                         "description":re.sub(r"<[^>]*>"," ",str(item.get("description") or ""))[:600],
+                         "url":target,"created":str(item.get("created") or ""),
+                         "salary_min":salary_value("salary_min"),"salary_max":salary_value("salary_max"),
+                         "salary_predicted":bool(item.get("salary_is_predicted"))})
+        return jobs, ""
+    except (urllib.error.URLError,TimeoutError,ValueError,KeyError,TypeError,AttributeError,UnicodeError) as exc:
+        app.logger.warning("Adzuna job search failed: %s",type(exc).__name__)
+        return [], "Live job listings could not be loaded right now. Try again shortly."
 
 class PostgresCursor:
     """Small compatibility layer so the existing parameterized SQLite queries can use PostgreSQL."""
@@ -1088,7 +1133,17 @@ def activity():
 
 @app.route("/career-explorer")
 @login_required
-def career_explorer():return render_template("career_explorer.html",roles=ROLES)
+def career_explorer():
+    query=request.args.get("jobs_q","").strip()[:100]
+    location=request.args.get("jobs_location","India").strip()[:100] or "India"
+    jobs=[]; jobs_error=""
+    if query:
+        if not ADZUNA_APP_ID or not ADZUNA_APP_KEY:
+            jobs_error="Live listings are not configured yet. Add ADZUNA_APP_ID and ADZUNA_APP_KEY to the server environment."
+        else:
+            jobs,jobs_error=_fetch_adzuna_jobs(query,location,int(time.time()//600))
+    return render_template("career_explorer.html",roles=ROLES,jobs=jobs,jobs_error=jobs_error,
+                           jobs_query=query,jobs_location=location,jobs_enabled=bool(ADZUNA_APP_ID and ADZUNA_APP_KEY))
 
 @app.route("/career/<path:role>")
 @login_required

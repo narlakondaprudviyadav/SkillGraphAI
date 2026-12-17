@@ -32,12 +32,14 @@ def profile_vector(role_catalog, skill_levels, cgpa=0, project_count=0, internsh
 
 
 def predict_profile(role_catalog, skill_levels, cgpa=0, project_count=0, internship_count=0, certificate_count=0):
-    """Return an experimental model suggestion, or None until a local model exists."""
+    """Return a suggestion only from the app's real, evaluated model artifact."""
     if not MODEL_PATH.is_file():
         return None
     try:
         import joblib
         artifact = joblib.load(MODEL_PATH)
+        if artifact.get("dataset_provenance")=="synthetic_demo":
+            return None
         if artifact.get("feature_names") != feature_names(role_catalog):
             return None
         vector = profile_vector(role_catalog, skill_levels, cgpa, project_count, internship_count, certificate_count)

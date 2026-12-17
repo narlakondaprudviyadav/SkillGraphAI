@@ -200,6 +200,10 @@ class SkillGraphCoreTests(unittest.TestCase):
             with self.subTest(path=path):
                 response=self.client.get(path)
                 self.assertEqual(response.status_code,200)
+        analysis=self.client.get("/analysis")
+        self.assertNotIn(b"Optional supervised MLP",analysis.data)
+        self.assertNotIn(b"not trained",analysis.data)
+        self.assertIn(b"How SGRE decides",analysis.data)
         report=self.client.get("/report.csv")
         self.assertTrue(report.mimetype.startswith("text/csv"))
         self.assertIn(b"SkillGraph AI Career Report",report.data)
@@ -359,7 +363,43 @@ class SkillGraphCoreTests(unittest.TestCase):
         response=self.client.get("/career-explorer")
         self.assertEqual(response.status_code,200)
         self.assertIn(b"Data Analyst",response.data)
+        self.assertIn(b"AI Engineer",response.data)
+        self.assertIn(b"Cybersecurity Analyst",response.data)
+        self.assertIn(b"20 role baselines",response.data)
         self.assertIn(b"not a live job-market feed",response.data)
+        role=self.client.get("/career/AI%20Engineer")
+        self.assertEqual(role.status_code,200)
+        self.assertIn(b"AI Engineer",role.data)
+
+    def test_adzuna_search_is_optional_server_side_and_source_linked(self):
+        from unittest.mock import MagicMock
+        self.register("jobs")
+        with patch.object(skillgraph,"ADZUNA_APP_ID",""), patch.object(skillgraph,"ADZUNA_APP_KEY",""), patch.object(skillgraph,"_fetch_adzuna_jobs") as fetch:
+            unavailable=self.client.get("/career-explorer?jobs_q=AI+Engineer")
+            self.assertEqual(unavailable.status_code,200)
+            self.assertIn(b"Live listings need an Adzuna developer key",unavailable.data)
+            fetch.assert_not_called()
+
+        fixture={"results":[
+            {"title":"AI Engineer · Graduate","company":{"display_name":"Example Labs"},"location":{"display_name":"Hyderabad"},
+             "description":"Build and evaluate Python models.","redirect_url":"https://www.adzuna.in/jobs/details/123","salary_min":500000,"salary_max":900000},
+            {"title":"Unsafe result","redirect_url":"javascript:alert(1)"}
+        ]}
+        response=MagicMock(); response.__enter__.return_value=response; response.read.return_value=json.dumps(fixture).encode()
+        skillgraph._fetch_adzuna_jobs.cache_clear()
+        with patch.object(skillgraph,"ADZUNA_APP_ID","test-app-id"), patch.object(skillgraph,"ADZUNA_APP_KEY","test-private-key"), patch("urllib.request.urlopen",return_value=response) as opener:
+            page=self.client.get("/career-explorer?jobs_q=AI+Engineer&jobs_location=Hyderabad")
+            self.assertEqual(page.status_code,200)
+            self.assertIn(b"AI Engineer \xc2\xb7 Graduate",page.data)
+            self.assertIn(b"Example Labs",page.data)
+            self.assertIn(b'class="adzuna-attribution"',page.data)
+            self.assertIn(b"View original listing",page.data)
+            self.assertNotIn(b"Unsafe result",page.data)
+            self.assertNotIn(b"test-private-key",page.data)
+            request=opener.call_args.args[0]
+            self.assertIn("/jobs/in/search/1?",request.full_url)
+            self.assertIn("test-private-key",request.full_url)
+        skillgraph._fetch_adzuna_jobs.cache_clear()
 
     def test_goals_create_update_and_enforce_ownership(self):
         self.register("goal")
@@ -527,5 +567,20 @@ class SkillGraphCoreTests(unittest.TestCase):
         self.assertEqual(len(names),len(vector))
         self.assertEqual(vector[names.index("cgpa")],8.2)
         self.assertEqual(vector[names.index("skill::Python")],75)
+
+    def test_synthetic_mlp_artifact_is_never_presented_as_a_real_suggestion(self):
+        import career_mlp
+        from unittest.mock import MagicMock
+        with tempfile.TemporaryDirectory(prefix="skillgraph-mlp-demo-") as folder:
+            artifact_path=Path(folder)/"demo.joblib"; artifact_path.write_bytes(b"test stub")
+            artifact={"dataset_provenance":"synthetic_demo"}
+            joblib=MagicMock(); joblib.load.return_value=artifact
+            with patch.object(career_mlp,"MODEL_PATH",artifact_path), patch.dict("sys.modules",{"joblib":joblib}):
+                self.assertIsNone(career_mlp.predict_profile(skillgraph.ROLES,{}))
+        self.register("mlphidden")
+        with patch.object(skillgraph,"predict_mlp_profile",return_value=None):
+            analysis=self.client.get("/analysis")
+        self.assertNotIn(b"Optional supervised MLP",analysis.data)
+        self.assertNotIn(b"Download the blank CSV template",analysis.data)
 
 if __name__=="__main__": unittest.main(verbosity=2)

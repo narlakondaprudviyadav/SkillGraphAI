@@ -1,7 +1,81 @@
-{% extends 'base.html' %}{% block title %}Career Simulation · SkillGraph AI{% endblock %}{% block content %}
-<div class="page-head"><div><div class="eyebrow">WHAT-IF CAREER PLANNER</div><h1>Career Simulation</h1><p>Explore how a hypothetical learning plan and project evidence could change your profile-role indicators. Simulations do not modify your saved profile.</p></div></div>
-<section class="panel"><form method="get" class="inline-form role-picker"><label>Career role<select name="role" onchange="this.form.submit()">{% for name in roles %}<option value="{{name}}" {% if name==role %}selected{% endif %}>{{name}}</option>{% endfor %}</select></label><noscript><button class="btn secondary">Load role</button></noscript></form></section>
-<div class="two-col"><section class="panel"><h2>Current baseline</h2><div class="score-grid"><div class="score-card"><span>Skill Match</span><strong>{{baseline.match}}%</strong></div><div class="score-card"><span>Readiness Indicator</span><strong>{{baseline.readiness}}%</strong></div></div><p>Current profile evidence for <b>{{role}}</b>.</p></section><section class="panel"><h2>Build a hypothetical scenario</h2><p>Adjust proficiency and evidence levels. These values are used only for this calculation.</p></section></div>
-<form method="post" class="panel simulation-form">{{ csrf_field() }}<input type="hidden" name="role" value="{{role}}"><h2>Skill proficiency scenario</h2><div class="simulation-skills">{% for item in controls %}<label class="simulation-skill"><span><b>{{item.name}}</b><small>Saved profile: {{item.current}}%</small></span><input type="number" name="skill_{{loop.index0}}" min="0" max="100" value="{{item.value}}"><span>%</span></label>{% endfor %}</div><h2>Evidence scenario</h2><div class="scenario-counts"><label>Projects<input type="number" name="projects" min="0" max="100" value="{{counts.projects}}"></label><label>Internships<input type="number" name="internships" min="0" max="100" value="{{counts.internships}}"></label><label>Certificates<input type="number" name="certificates" min="0" max="100" value="{{counts.certificates}}"></label></div><button class="btn primary">Calculate scenario</button></form>
-{% if scenario %}<section class="panel scenario-result"><div class="section-title"><div><div class="eyebrow">HYPOTHETICAL ONLY</div><h2>Scenario result</h2></div></div><div class="score-grid"><div class="score-card"><span>Skill Match</span><strong>{{scenario.match}}%</strong><small>Baseline {{baseline.match}}% · change {{'%+d'|format(scenario.match-baseline.match)}} points</small></div><div class="score-card"><span>Readiness Indicator</span><strong>{{scenario.readiness}}%</strong><small>Baseline {{baseline.readiness}}% · change {{'%+d'|format(scenario.readiness-baseline.readiness)}} points</small></div></div><h3>Remaining priority gaps</h3>{% for gap in scenario.gaps[:5] %}<div class="gap-row"><div><b>{{gap.skill}}</b><small>Scenario proficiency {{gap.level}}%</small></div><span class="priority">Priority {{loop.index}}</span></div>{% else %}<p>Your scenario meets this role catalogue's current skill threshold.</p>{% endfor %}<p class="muted-note">The readiness indicator is a heuristic, not a hiring or placement prediction.</p></section>{% endif %}
+{% extends 'base.html' %}
+{% block title %}Career Simulation · SkillGraph AI{% endblock %}
+{% block content %}
+<div class="simulation-page">
+  <section class="simulation-intro">
+    <div>
+      <div class="eyebrow">PLAN AHEAD · TEST A WHAT-IF</div>
+      <h1>Career Simulation</h1>
+      <p>See how stronger skills and practical experience could change your readiness for a target role. Your saved profile is never changed.</p>
+    </div>
+    <div class="simulation-safe"><span aria-hidden="true">↗</span><div><b>Safe to explore</b><small>Every change here is temporary until you choose to update your profile.</small></div></div>
+  </section>
+
+  <section class="panel simulation-role-panel">
+    <form method="get" class="simulation-role-form">
+      <label for="simulation-role">Your target career role</label>
+      <select id="simulation-role" name="role" onchange="this.form.submit()">
+        {% for name in roles %}<option value="{{name}}" {% if name==role %}selected{% endif %}>{{name}}</option>{% endfor %}
+      </select>
+      <span>Choose a role to load its skills and compare your current profile.</span>
+      <noscript><button class="btn secondary">Load role</button></noscript>
+    </form>
+  </section>
+
+  <section class="simulation-overview">
+    <div class="panel simulation-baseline">
+      <div class="simulation-section-heading"><div><div class="eyebrow">YOUR STARTING POINT</div><h2>{{role}}</h2></div><span class="baseline-pill">Saved profile</span></div>
+      <div class="simulation-metrics">
+        <div class="simulation-metric"><span>Skill match</span><strong>{{baseline.match}}<small>%</small></strong><div class="simulation-meter"><i style="width:{{baseline.match}}%"></i></div></div>
+        <div class="simulation-metric readiness"><span>Readiness indicator</span><strong>{{baseline.readiness}}<small>%</small></strong><div class="simulation-meter"><i style="width:{{baseline.readiness}}%"></i></div></div>
+      </div>
+      <p>Based on the skills and experience currently saved in your profile.</p>
+    </div>
+    <aside class="panel simulation-how">
+      <div class="how-icon" aria-hidden="true">✦</div>
+      <h2>Build a possible next step</h2>
+      <p>Adjust skill levels or add hypothetical project, internship, and certificate evidence. Then calculate to see the difference.</p>
+      <div class="how-steps"><span><b>1</b> Adjust</span><span><b>2</b> Calculate</span><span><b>3</b> Compare</span></div>
+    </aside>
+  </section>
+
+  <form method="post" class="panel simulation-form" id="scenario-form">
+    {{ csrf_field() }}
+    <input type="hidden" name="role" value="{{role}}">
+    <div class="simulation-section-heading form-heading"><div><div class="eyebrow">SCENARIO BUILDER</div><h2>What would you like to improve?</h2><p>Set an example proficiency for each role skill. Move a slider or enter a number.</p></div><a class="btn secondary" href="{{url_for('simulation',role=role)}}">Reset to saved profile</a></div>
+    <div class="simulation-skill-list">
+      {% for item in controls %}
+      <label class="simulation-skill-card" for="scenario-skill-{{loop.index0}}">
+        <span class="simulation-skill-info"><b>{{item.name}}</b><small>Saved profile: {{item.current}}%</small></span>
+        <input id="scenario-skill-{{loop.index0}}" type="range" name="skill_{{loop.index0}}" min="0" max="100" value="{{item.value}}" oninput="this.nextElementSibling.value=this.value+'%'" aria-label="Hypothetical {{item.name}} proficiency">
+        <output>{{item.value}}%</output>
+      </label>
+      {% endfor %}
+    </div>
+    <div class="simulation-evidence">
+      <div><div class="eyebrow">PRACTICAL EXPERIENCE</div><h3>Add hypothetical evidence</h3><p>Use whole numbers. The experience indicator has a cap.</p></div>
+      <div class="scenario-counts">
+        <label>Projects<input type="number" name="projects" min="0" max="100" value="{{counts.projects}}"></label>
+        <label>Internships<input type="number" name="internships" min="0" max="100" value="{{counts.internships}}"></label>
+        <label>Certificates<input type="number" name="certificates" min="0" max="100" value="{{counts.certificates}}"></label>
+      </div>
+    </div>
+    <div class="simulation-submit"><span>These values are used for this calculation only.</span><button class="btn primary">Calculate my scenario <span aria-hidden="true">→</span></button></div>
+  </form>
+
+  {% if scenario %}
+  <section class="panel scenario-result" aria-live="polite">
+    <div class="simulation-section-heading"><div><div class="eyebrow">HYPOTHETICAL ONLY</div><h2>Your scenario comparison</h2><p>Compared with the current saved profile for {{role}}.</p></div><span class="baseline-pill">Not saved</span></div>
+    <div class="simulation-result-grid">
+      <div class="simulation-result-card"><div><span>Skill match</span><b class="change-badge">{{'%+d'|format(scenario.match-baseline.match)}} pts</b></div><strong>{{scenario.match}}<small>%</small></strong><p>Current: {{baseline.match}}%</p><div class="simulation-meter"><i style="width:{{scenario.match}}%"></i></div></div>
+      <div class="simulation-result-card readiness"><div><span>Readiness indicator</span><b class="change-badge">{{'%+d'|format(scenario.readiness-baseline.readiness)}} pts</b></div><strong>{{scenario.readiness}}<small>%</small></strong><p>Current: {{baseline.readiness}}%</p><div class="simulation-meter"><i style="width:{{scenario.readiness}}%"></i></div></div>
+    </div>
+    <div class="simulation-gaps"><h3>Next skills to focus on</h3>
+      {% for gap in scenario.gaps[:5] %}<div class="gap-row"><div><b>{{gap.skill}}</b><small>Scenario proficiency: {{gap.level}}%</small></div><span class="priority">Priority {{loop.index}}</span></div>
+      {% else %}<p>Your scenario meets this role catalogue's current skill threshold.</p>{% endfor %}
+    </div>
+    <p class="muted-note">Readiness is a profile evidence indicator, not a hiring or placement prediction.</p>
+  </section>
+  {% endif %}
+</div>
 {% endblock %}

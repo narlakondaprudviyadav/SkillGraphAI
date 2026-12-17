@@ -6,3 +6,4 @@ skillgraph.db
 uploads/
 models/*.joblib
 training_data*.csv
+demo_synthetic_mlp_training.csv

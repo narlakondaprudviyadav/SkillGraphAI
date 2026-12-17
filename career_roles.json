@@ -199,5 +199,493 @@
         "Java"
       ]
     }
+  },
+  "AI Engineer": {
+    "skills": {
+      "Python": 1,
+      "Machine Learning": 0.9,
+      "Artificial Intelligence": 1,
+      "SQL": 0.5,
+      "REST APIs": 0.6,
+      "Git": 0.5,
+      "Statistics": 0.7
+    },
+    "projects": [
+      "LLM-powered study assistant",
+      "Model evaluation dashboard",
+      "Document intelligence API"
+    ],
+    "certs": [
+      "Machine Learning",
+      "Generative AI fundamentals"
+    ],
+    "resources": [
+      "Google Machine Learning Crash Course",
+      "PyTorch Tutorials",
+      "Hugging Face Learn"
+    ],
+    "description": "Builds AI features, model-backed services, and evaluation pipelines for software products.",
+    "prerequisites": {
+      "Machine Learning": [
+        "Python",
+        "Statistics"
+      ],
+      "REST APIs": [
+        "Python"
+      ]
+    },
+    "source": "SkillGraph illustrative role baseline; review regional job postings before treating as a hiring requirement.",
+    "region": "Illustrative baseline; verify requirements for your region and target employers."
+  },
+  "Data Engineer": {
+    "skills": {
+      "Python": 0.8,
+      "SQL": 1,
+      "Data Structures": 0.5,
+      "Git": 0.5,
+      "Linux": 0.6,
+      "REST APIs": 0.5,
+      "Statistics": 0.4
+    },
+    "projects": [
+      "Batch data pipeline",
+      "Data quality monitoring service",
+      "Analytics warehouse"
+    ],
+    "certs": [
+      "SQL",
+      "Cloud data engineering"
+    ],
+    "resources": [
+      "PostgreSQL Documentation",
+      "Apache Airflow Documentation",
+      "dbt Learn"
+    ],
+    "description": "Designs reliable data pipelines, storage layers, and data quality checks.",
+    "prerequisites": {
+      "REST APIs": [
+        "Python"
+      ]
+    },
+    "source": "SkillGraph illustrative role baseline; review regional job postings before treating as a hiring requirement.",
+    "region": "Illustrative baseline; verify requirements for your region and target employers."
+  },
+  "Data Scientist": {
+    "skills": {
+      "Python": 0.9,
+      "SQL": 0.7,
+      "Pandas": 1,
+      "NumPy": 0.8,
+      "Statistics": 1,
+      "Data Visualization": 0.8,
+      "Machine Learning": 0.8,
+      "Git": 0.5
+    },
+    "projects": [
+      "Customer churn study",
+      "Forecasting notebook with validation",
+      "Experiment analysis report"
+    ],
+    "certs": [
+      "Data Science",
+      "Statistics"
+    ],
+    "resources": [
+      "Kaggle Learn",
+      "scikit-learn User Guide",
+      "Pandas Documentation"
+    ],
+    "description": "Uses statistical analysis and machine learning to answer decision-focused questions.",
+    "prerequisites": {
+      "Pandas": [
+        "Python"
+      ],
+      "Machine Learning": [
+        "Python",
+        "Statistics"
+      ]
+    },
+    "source": "SkillGraph illustrative role baseline; review regional job postings before treating as a hiring requirement.",
+    "region": "Illustrative baseline; verify requirements for your region and target employers."
+  },
+  "Cybersecurity Analyst": {
+    "skills": {
+      "Linux": 0.8,
+      "SQL": 0.5,
+      "Python": 0.6,
+      "Git": 0.4,
+      "Networking": 0.9,
+      "Security fundamentals": 1,
+      "Communication": 0.6
+    },
+    "projects": [
+      "Home lab threat monitoring",
+      "Incident response playbook",
+      "Web security assessment lab"
+    ],
+    "certs": [
+      "CompTIA Security+",
+      "Google Cybersecurity Certificate"
+    ],
+    "resources": [
+      "OWASP Top 10",
+      "NIST Cybersecurity Framework",
+      "TryHackMe learning paths"
+    ],
+    "description": "Monitors systems, investigates alerts, and helps reduce security risks.",
+    "prerequisites": {},
+    "source": "SkillGraph illustrative role baseline; review regional job postings before treating as a hiring requirement.",
+    "region": "Illustrative baseline; verify requirements for your region and target employers."
+  },
+  "Cloud Engineer": {
+    "skills": {
+      "Linux": 0.8,
+      "Python": 0.6,
+      "Git": 0.7,
+      "Docker": 0.8,
+      "Networking": 0.8,
+      "SQL": 0.4,
+      "Cloud platforms": 1
+    },
+    "projects": [
+      "Cloud-hosted web service",
+      "Infrastructure monitoring dashboard",
+      "Backup and recovery exercise"
+    ],
+    "certs": [
+      "AWS Cloud Practitioner",
+      "Microsoft Azure Fundamentals"
+    ],
+    "resources": [
+      "AWS Skill Builder",
+      "Microsoft Learn Azure",
+      "Docker Documentation"
+    ],
+    "description": "Deploys and operates cloud infrastructure, services, and reliability tooling.",
+    "prerequisites": {
+      "Docker": [
+        "Linux",
+        "Git"
+      ]
+    },
+    "source": "SkillGraph illustrative role baseline; review regional job postings before treating as a hiring requirement.",
+    "region": "Illustrative baseline; verify requirements for your region and target employers."
+  },
+  "DevOps Engineer": {
+    "skills": {
+      "Linux": 0.9,
+      "Python": 0.7,
+      "Git": 0.9,
+      "Docker": 0.9,
+      "Networking": 0.6,
+      "CI/CD": 1,
+      "Cloud platforms": 0.8
+    },
+    "projects": [
+      "CI pipeline for a Flask app",
+      "Containerized monitoring stack",
+      "Infrastructure-as-code lab"
+    ],
+    "certs": [
+      "Docker",
+      "Kubernetes fundamentals"
+    ],
+    "resources": [
+      "Docker Documentation",
+      "Kubernetes Tutorials",
+      "GitHub Actions Documentation"
+    ],
+    "description": "Automates build, release, deployment, and operational workflows.",
+    "prerequisites": {
+      "CI/CD": [
+        "Git"
+      ],
+      "Docker": [
+        "Linux",
+        "Git"
+      ]
+    },
+    "source": "SkillGraph illustrative role baseline; review regional job postings before treating as a hiring requirement.",
+    "region": "Illustrative baseline; verify requirements for your region and target employers."
+  },
+  "Frontend Developer": {
+    "skills": {
+      "HTML": 0.9,
+      "CSS": 0.9,
+      "JavaScript": 1,
+      "React": 0.8,
+      "Git": 0.6,
+      "REST APIs": 0.5,
+      "Accessibility": 0.6
+    },
+    "projects": [
+      "Accessible portfolio website",
+      "Interactive analytics dashboard",
+      "Responsive product interface"
+    ],
+    "certs": [
+      "JavaScript",
+      "React"
+    ],
+    "resources": [
+      "MDN Web Docs",
+      "React Documentation",
+      "web.dev Learn"
+    ],
+    "description": "Builds accessible, responsive browser experiences and connects them to product APIs.",
+    "prerequisites": {
+      "React": [
+        "JavaScript"
+      ]
+    },
+    "source": "SkillGraph illustrative role baseline; review regional job postings before treating as a hiring requirement.",
+    "region": "Illustrative baseline; verify requirements for your region and target employers."
+  },
+  "Backend Developer": {
+    "skills": {
+      "Python": 0.7,
+      "Java": 0.6,
+      "SQL": 0.9,
+      "REST APIs": 1,
+      "Git": 0.7,
+      "Data Structures": 0.7,
+      "Linux": 0.5
+    },
+    "projects": [
+      "Authenticated REST API",
+      "Background task service",
+      "Database-backed inventory system"
+    ],
+    "certs": [
+      "API design",
+      "PostgreSQL fundamentals"
+    ],
+    "resources": [
+      "PostgreSQL Documentation",
+      "FastAPI Documentation",
+      "OWASP API Security"
+    ],
+    "description": "Builds server-side services, data models, APIs, and application logic.",
+    "prerequisites": {
+      "REST APIs": [
+        "Python"
+      ]
+    },
+    "source": "SkillGraph illustrative role baseline; review regional job postings before treating as a hiring requirement.",
+    "region": "Illustrative baseline; verify requirements for your region and target employers."
+  },
+  "QA Automation Engineer": {
+    "skills": {
+      "Python": 0.7,
+      "JavaScript": 0.6,
+      "Git": 0.7,
+      "Testing": 1,
+      "SQL": 0.5,
+      "REST APIs": 0.6,
+      "Communication": 0.5
+    },
+    "projects": [
+      "Browser test suite",
+      "API regression test collection",
+      "CI quality gate"
+    ],
+    "certs": [
+      "ISTQB Foundation",
+      "Playwright"
+    ],
+    "resources": [
+      "Playwright Documentation",
+      "Selenium Documentation",
+      "Postman Learning Center"
+    ],
+    "description": "Designs repeatable tests and automation that catch defects before releases.",
+    "prerequisites": {
+      "Testing": [
+        "Python"
+      ]
+    },
+    "source": "SkillGraph illustrative role baseline; review regional job postings before treating as a hiring requirement.",
+    "region": "Illustrative baseline; verify requirements for your region and target employers."
+  },
+  "Mobile App Developer": {
+    "skills": {
+      "Java": 0.6,
+      "JavaScript": 0.7,
+      "React": 0.6,
+      "REST APIs": 0.6,
+      "Git": 0.6,
+      "SQL": 0.5,
+      "UI design": 0.4
+    },
+    "projects": [
+      "Campus companion app",
+      "Offline-first task tracker",
+      "Mobile API client"
+    ],
+    "certs": [
+      "Android development",
+      "React Native"
+    ],
+    "resources": [
+      "Android Developers",
+      "React Native Documentation",
+      "Flutter Documentation"
+    ],
+    "description": "Creates mobile apps that connect device experiences with reliable backend services.",
+    "prerequisites": {
+      "React": [
+        "JavaScript"
+      ]
+    },
+    "source": "SkillGraph illustrative role baseline; review regional job postings before treating as a hiring requirement.",
+    "region": "Illustrative baseline; verify requirements for your region and target employers."
+  },
+  "UI/UX Designer": {
+    "skills": {
+      "UI design": 1,
+      "Accessibility": 0.7,
+      "Communication": 0.8,
+      "User research": 0.9,
+      "Prototyping": 0.8,
+      "HTML": 0.3,
+      "CSS": 0.3
+    },
+    "projects": [
+      "Usability study and redesign",
+      "Accessible mobile prototype",
+      "Design system starter kit"
+    ],
+    "certs": [
+      "Google UX Design",
+      "Accessibility fundamentals"
+    ],
+    "resources": [
+      "Google UX Design resources",
+      "Figma Learn",
+      "W3C WAI tutorials"
+    ],
+    "description": "Researches user needs and designs clear, accessible product journeys and interfaces.",
+    "prerequisites": {},
+    "source": "SkillGraph illustrative role baseline; review regional job postings before treating as a hiring requirement.",
+    "region": "Illustrative baseline; verify requirements for your region and target employers."
+  },
+  "Business Analyst": {
+    "skills": {
+      "Communication": 1,
+      "SQL": 0.6,
+      "Excel": 0.8,
+      "Data Visualization": 0.6,
+      "Statistics": 0.4,
+      "User research": 0.6,
+      "Documentation": 0.8
+    },
+    "projects": [
+      "Requirements and process map",
+      "KPI analysis dashboard",
+      "Stakeholder interview summary"
+    ],
+    "certs": [
+      "Business analysis fundamentals",
+      "Microsoft Excel"
+    ],
+    "resources": [
+      "Microsoft Learn Excel",
+      "IIBA business analysis resources",
+      "Atlassian guides"
+    ],
+    "description": "Translates stakeholder needs into requirements, process improvements, and measurable outcomes.",
+    "prerequisites": {},
+    "source": "SkillGraph illustrative role baseline; review regional job postings before treating as a hiring requirement.",
+    "region": "Illustrative baseline; verify requirements for your region and target employers."
+  },
+  "Product Manager": {
+    "skills": {
+      "Communication": 1,
+      "Leadership": 0.8,
+      "Data Visualization": 0.5,
+      "Statistics": 0.4,
+      "User research": 0.8,
+      "Documentation": 0.7,
+      "SQL": 0.3
+    },
+    "projects": [
+      "Product discovery brief",
+      "Prioritized roadmap with metrics",
+      "Feature experiment plan"
+    ],
+    "certs": [
+      "Product management fundamentals",
+      "Agile foundations"
+    ],
+    "resources": [
+      "Atlassian product guides",
+      "Mind the Product resources",
+      "Google HEART framework"
+    ],
+    "description": "Connects user needs, business outcomes, and engineering work into an evidence-based product direction.",
+    "prerequisites": {},
+    "source": "SkillGraph illustrative role baseline; review regional job postings before treating as a hiring requirement.",
+    "region": "Illustrative baseline; verify requirements for your region and target employers."
+  },
+  "Database Administrator": {
+    "skills": {
+      "SQL": 1,
+      "PostgreSQL": 0.9,
+      "Linux": 0.6,
+      "Python": 0.5,
+      "Networking": 0.5,
+      "Security fundamentals": 0.6,
+      "Git": 0.4
+    },
+    "projects": [
+      "Database backup and restore drill",
+      "Query performance review",
+      "Role-based access setup"
+    ],
+    "certs": [
+      "PostgreSQL administration",
+      "Database fundamentals"
+    ],
+    "resources": [
+      "PostgreSQL Documentation",
+      "PostgreSQL Exercises",
+      "OWASP Database Security"
+    ],
+    "description": "Maintains database availability, security, backups, and query performance.",
+    "prerequisites": {
+      "PostgreSQL": [
+        "SQL"
+      ]
+    },
+    "source": "SkillGraph illustrative role baseline; review regional job postings before treating as a hiring requirement.",
+    "region": "Illustrative baseline; verify requirements for your region and target employers."
+  },
+  "IT Support Specialist": {
+    "skills": {
+      "Networking": 0.8,
+      "Linux": 0.5,
+      "Communication": 1,
+      "Security fundamentals": 0.6,
+      "Documentation": 0.7,
+      "Troubleshooting": 0.9
+    },
+    "projects": [
+      "IT help desk knowledge base",
+      "Network troubleshooting lab",
+      "Device setup checklist"
+    ],
+    "certs": [
+      "CompTIA A+",
+      "Google IT Support"
+    ],
+    "resources": [
+      "Cisco Skills for All",
+      "Microsoft Learn",
+      "CompTIA resources"
+    ],
+    "description": "Resolves user technology issues and maintains clear, secure support processes.",
+    "prerequisites": {},
+    "source": "SkillGraph illustrative role baseline; review regional job postings before treating as a hiring requirement.",
+    "region": "Illustrative baseline; verify requirements for your region and target employers."
   }
 }

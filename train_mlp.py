@@ -45,10 +45,24 @@ def read_dataset(path):
     return expected, xs, ys
 
 
+def dataset_provenance(path):
+    """Read an optional provenance marker so demo data cannot activate the app model."""
+    with Path(path).open("r",encoding="utf-8-sig",newline="") as stream:
+        reader=csv.DictReader(stream)
+        markers={str(row.get("dataset_provenance","")).strip() for row in reader}
+    markers.discard("")
+    if markers == {"SYNTHETIC_DEMO"}:
+        return "synthetic_demo"
+    if "SYNTHETIC_DEMO" in markers:
+        raise ValueError("Do not mix synthetic demo rows with user-labeled training examples.")
+    return "user_labeled"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv_path", nargs="?", help="Path to your labeled training CSV")
     parser.add_argument("--write-template", action="store_true", help="Write a blank header-only labeled-data template")
+    parser.add_argument("--output-path", help="Optional model output path; synthetic demo data always defaults to a separate demo artifact")
     args = parser.parse_args()
     if args.write_template:
         template = BASE / "mlp_training_template.csv"
@@ -69,6 +83,7 @@ def main():
         raise SystemExit("Install optional dependencies first: python -m pip install -r requirements-mlp.txt") from exc
 
     names, xs, ys = read_dataset(args.csv_path)
+    provenance=dataset_provenance(args.csv_path)
     counts = {label: ys.count(label) for label in sorted(set(ys))}
     if len(xs) < 40 or len(counts) < 2 or min(counts.values(), default=0) < 5:
         raise SystemExit("Need at least 40 labeled rows, 2 role classes, and 5 examples per class for a basic held-out evaluation.")
@@ -81,11 +96,17 @@ def main():
                "holdout_macro_f1": round(float(f1_score(test_y, predicted, average="macro")), 4),
                "holdout_rows": len(test_y), "class_counts": counts,
                "evaluation": "stratified 25% holdout; results are dataset-specific, not a placement prediction"}
-    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+    model_path=Path(args.output_path).resolve() if args.output_path else (BASE/"models"/"career_recommender_demo.joblib" if provenance=="synthetic_demo" else MODEL_PATH)
+    if provenance=="synthetic_demo" and model_path==MODEL_PATH.resolve():
+        raise SystemExit("Synthetic demo data cannot write to the production model path.")
+    model_path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump({"model": model, "feature_names": names, "metrics": metrics,
-                 "training_rows": len(train_y)}, MODEL_PATH)
+                 "training_rows": len(train_y),"dataset_provenance":provenance}, model_path)
     print(json.dumps(metrics, indent=2))
-    print(f"Saved optional local model to {MODEL_PATH}")
+    print(f"Dataset provenance: {provenance}")
+    print(f"Saved optional local model to {model_path}")
+    if provenance=="synthetic_demo":
+        print("Synthetic demo result only: these metrics do not measure real-world prediction quality, and this model is not used by the app.")
 
 
 if __name__ == "__main__":
