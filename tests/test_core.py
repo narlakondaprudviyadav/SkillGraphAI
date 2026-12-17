@@ -6,7 +6,7 @@ import unittest
 from io import BytesIO
 from pathlib import Path
 import json
-from datetime import datetime, timedelta
+from datetime import datetime
 import sqlite3
 import sys
 from unittest.mock import patch
@@ -78,17 +78,9 @@ class SkillGraphCoreTests(unittest.TestCase):
         return match.group(1).decode()
 
     def register_on(self, client, email, name="Test Student", password="test-password-123"):
-        page=client.get("/register"); emails=[]
-        def capture(to_email, subject, body, html=None):
-            emails.append(body); return True,"Email sent."
-        with patch.object(skillgraph,"send_email",side_effect=capture):
-            result=client.post("/register",data={"csrf_token":self.csrf(page),"name":name,"email":email,"password":password})
+        page=client.get("/register")
+        result=client.post("/register",data={"csrf_token":self.csrf(page),"name":name,"email":email,"password":password})
         self.assertEqual(result.status_code,302)
-        match=re.search(r"/verify-email/([A-Za-z0-9_-]+)",emails[0]); self.assertIsNotNone(match)
-        verified=client.get("/verify-email/"+match.group(1)); self.assertEqual(verified.status_code,302)
-        login_page=client.get("/login")
-        signed=client.post("/login",data={"csrf_token":self.csrf(login_page),"email":email,"password":password})
-        self.assertEqual(signed.status_code,302)
         return email
 
     def register(self, suffix="one"):
@@ -251,85 +243,25 @@ class SkillGraphCoreTests(unittest.TestCase):
         self.assertEqual(deleted.status_code,302)
         c=skillgraph.db(); self.assertEqual(c.execute("SELECT COUNT(*) n FROM skills WHERE user_id=?",(uid,)).fetchone()["n"],0); c.close()
 
-    def test_registration_requires_verification_and_blocks_login_and_legacy_session(self):
-        page=self.client.get("/register"); token=self.csrf(page); messages=[]
-        with patch.object(skillgraph,"send_email",side_effect=lambda to,subject,body,html=None:(messages.append(body) or True,"Email sent.")):
-            created=self.client.post("/register",data={"csrf_token":token,"name":"Secure Student","email":"secure@example.test","password":"secure-password-123"})
-        self.assertEqual(created.status_code,302)
-        self.assertIn("verification-pending",created.location)
-        cookies=created.headers.getlist("Set-Cookie")
-        self.assertTrue(any("HttpOnly" in cookie and "SameSite=Lax" in cookie for cookie in cookies))
-        self.assertIn(b"secure@example.test",self.client.get("/verification-pending").data)
-        self.assertIn(b"15 minutes",self.client.get("/verification-pending").data)
-        c=skillgraph.db(); user=c.execute("SELECT id,email_verified,password FROM users WHERE email=?",("secure@example.test",)).fetchone()
+    def test_registration_and_login_work_without_email_verification(self):
+        page=self.client.get("/register"); token=self.csrf(page)
+        with patch.object(skillgraph,"send_email") as send_email:
+            created=self.client.post("/register",data={"csrf_token":token,"name":"Quick Student","email":"quick@example.test","password":"secure-password-123"})
+        self.assertIn("/onboarding",created.location); send_email.assert_not_called()
+        self.assertEqual(self.client.get("/onboarding").status_code,200)
+        c=skillgraph.db(); user=c.execute("SELECT id,email_verified,password FROM users WHERE email=?",("quick@example.test",)).fetchone()
         self.assertEqual(user["email_verified"],0); self.assertNotEqual(user["password"],"secure-password-123")
-        token_row=c.execute("SELECT token,expires_at FROM email_tokens WHERE user_id=? AND token_type='verify'",(user["id"],)).fetchone()
-        self.assertNotRegex(messages[0],token_row["token"])
-        self.assertAlmostEqual((datetime.fromisoformat(token_row["expires_at"])-datetime.now()).total_seconds(),900,delta=5)
-        c.close()
-        login_page=self.client.get("/login")
-        blocked=self.client.post("/login",data={"csrf_token":self.csrf(login_page),"email":"secure@example.test","password":"secure-password-123"})
-        self.assertIn("verification-pending",blocked.location)
-        c=skillgraph.db(); self.assertEqual(c.execute("SELECT email_verified FROM users WHERE email=?",("secure@example.test",)).fetchone()["email_verified"],0); c.close()
-        with self.client.session_transaction() as sess: sess["user_id"]=user["id"]
-        protected=self.client.get("/dashboard")
-        self.assertIn("verification-pending",protected.location)
-        raw=re.search(r"/verify-email/([A-Za-z0-9_-]+)",messages[0]).group(1)
-        verified=self.client.get("/verify-email/"+raw)
-        self.assertIn("/login",verified.location)
-        replay=self.client.get("/verify-email/"+raw)
-        self.assertIn("/login",replay.location)
-        login_page=self.client.get("/login")
-        signed=self.client.post("/login",data={"csrf_token":self.csrf(login_page),"email":"secure@example.test","password":"secure-password-123"})
-        self.assertEqual(signed.status_code,302)
-        self.assertEqual(self.client.get("/profile").status_code,200)
+        self.assertEqual(c.execute("SELECT COUNT(*) n FROM email_tokens WHERE user_id=? AND token_type='verify'",(user["id"],)).fetchone()["n"],0); c.close()
+        self.assertEqual(self.client.get("/dashboard").status_code,200)
         self.assertEqual(self.client.post("/logout").status_code,400)
-
-    def test_verification_resend_invalidates_old_link_and_expired_link_is_rejected(self):
-        page=self.client.get("/register"); first=[]
-        with patch.object(skillgraph,"send_email",side_effect=lambda to,subject,body,html=None:(first.append(body) or True,"Email sent.")):
-            self.client.post("/register",data={"csrf_token":self.csrf(page),"name":"Resend Student","email":"resend@example.test","password":"secure-password-123"})
-        old=re.search(r"/verify-email/([A-Za-z0-9_-]+)",first[0]).group(1)
-        pending=self.client.get("/verification-pending"); fresh=[]
-        with patch.object(skillgraph,"send_email",side_effect=lambda to,subject,body,html=None:(fresh.append(body) or True,"Email sent.")):
-            resent=self.client.post("/resend-verification",data={"csrf_token":self.csrf(pending),"email":"resend@example.test"})
-        self.assertEqual(resent.status_code,302)
-        new=re.search(r"/verify-email/([A-Za-z0-9_-]+)",fresh[0]).group(1)
-        self.assertNotEqual(old,new)
-        self.assertIn("verification-pending",self.client.get("/verify-email/"+old).location)
-        self.assertIn("/login",self.client.get("/verify-email/"+new).location)
-        c=skillgraph.db(); self.assertEqual(c.execute("SELECT email_verified FROM users WHERE email=?",("resend@example.test",)).fetchone()["email_verified"],1); c.close()
-
-        page=self.client.get("/register"); expired_mail=[]
-        with patch.object(skillgraph,"send_email",side_effect=lambda to,subject,body,html=None:(expired_mail.append(body) or True,"Email sent.")):
-            self.client.post("/register",data={"csrf_token":self.csrf(page),"name":"Expired Student","email":"expired@example.test","password":"secure-password-123"})
-        expired_token=re.search(r"/verify-email/([A-Za-z0-9_-]+)",expired_mail[0]).group(1)
-        c=skillgraph.db(); c.execute("UPDATE email_tokens SET expires_at=? WHERE token_type='verify' AND user_id=(SELECT id FROM users WHERE email=?)",((datetime.now()-timedelta(minutes=1)).isoformat(),"expired@example.test")); c.commit(); c.close()
-        expired=self.client.get("/verify-email/"+expired_token)
-        self.assertIn("verification-pending",expired.location)
-        c=skillgraph.db(); self.assertEqual(c.execute("SELECT email_verified FROM users WHERE email=?",("expired@example.test",)).fetchone()["email_verified"],0); c.close()
-
-    def test_email_delivery_failure_keeps_account_and_duplicate_is_rejected(self):
-        page=self.client.get("/register")
-        with patch.object(skillgraph,"send_email",return_value=(False,"SMTP unavailable")):
-            created=self.client.post("/register",data={"csrf_token":self.csrf(page),"name":"Mail Failure","email":"mailfailure@example.test","password":"secure-password-123"})
-        self.assertIn("verification-pending",created.location)
-        c=skillgraph.db(); user=c.execute("SELECT id,email_verified FROM users WHERE email=?",("mailfailure@example.test",)).fetchone()
-        self.assertIsNotNone(user); self.assertEqual(user["email_verified"],0)
-        self.assertEqual(c.execute("SELECT COUNT(*) n FROM email_tokens WHERE user_id=? AND token_type='verify'",(user["id"],)).fetchone()["n"],1); c.close()
-        dup_page=self.client.get("/register")
-        duplicate=self.client.post("/register",data={"csrf_token":self.csrf(dup_page),"name":"Mail Failure","email":"mailfailure@example.test","password":"secure-password-123"})
-        self.assertIn("/register",duplicate.location)
-        self.assertIn(b"Email already registered",self.client.get("/register").data)
-        pending=self.client.get("/verification-pending"); known_token=self.csrf(pending)
-        with patch.object(skillgraph,"send_email",return_value=(False,"SMTP unavailable")):
-            known=self.client.post("/resend-verification",data={"csrf_token":known_token,"email":"mailfailure@example.test"})
-        known_message=self.client.get(known.location).data
-        unknown_page=self.client.get("/verification-pending"); unknown_token=self.csrf(unknown_page)
-        unknown=self.client.post("/resend-verification",data={"csrf_token":unknown_token,"email":"missing-account@example.test"})
-        unknown_message=self.client.get(unknown.location).data
-        generic=b"If that address has an unverified account, a new verification email has been sent."
-        self.assertIn(generic,known_message); self.assertIn(generic,unknown_message)
+        other=skillgraph.app.test_client(); login_page=other.get("/login")
+        signed=other.post("/login",data={"csrf_token":self.csrf(login_page),"email":"quick@example.test","password":"secure-password-123"})
+        self.assertEqual(signed.status_code,302); self.assertEqual(other.get("/dashboard").status_code,200)
+        duplicate=self.client.get("/register")
+        denied=self.client.post("/register",data={"csrf_token":self.csrf(duplicate),"name":"Quick Student","email":"quick@example.test","password":"secure-password-123"})
+        self.assertIn("/register",denied.location)
+        self.assertEqual(self.client.get("/verification-pending").status_code,404)
+        self.assertEqual(self.client.get("/resend-verification").status_code,404)
 
     def test_existing_verified_admin_can_still_sign_in(self):
         c=skillgraph.db(); cur=c.execute("INSERT INTO users(name,email,password,role,created_at,email_verified,verified_at) VALUES(?,?,?,?,?,?,?)",(
@@ -339,11 +271,28 @@ class SkillGraphCoreTests(unittest.TestCase):
         result=self.client.post("/login",data={"csrf_token":self.csrf(page),"email":"legacy-admin@example.test","password":"admin-password-123"})
         self.assertEqual(result.status_code,302); self.assertIn("/admin",result.location); self.assertEqual(self.client.get("/admin").status_code,200)
 
+    def test_resend_https_email_provider_uses_api_and_keeps_key_private(self):
+        from unittest.mock import MagicMock
+        previous=(skillgraph.EMAIL_PROVIDER,skillgraph.RESEND_API_KEY,skillgraph.RESEND_FROM,skillgraph.DEMO_EMAIL_MODE)
+        try:
+            skillgraph.EMAIL_PROVIDER="resend"; skillgraph.RESEND_API_KEY="test-only-api-key"; skillgraph.RESEND_FROM="SkillGraph <verified@example.test>"; skillgraph.DEMO_EMAIL_MODE=False
+            response=MagicMock(); response.status=200; response.__enter__.return_value=response
+            with patch("urllib.request.urlopen",return_value=response) as send:
+                ok,message=skillgraph.send_email("student@example.test","Verify account","https://example.test/token")
+            self.assertTrue(ok); self.assertEqual(message,"Email sent.")
+            request=send.call_args.args[0]
+            self.assertEqual(request.full_url,"https://api.resend.com/emails")
+            self.assertEqual(request.get_header("Authorization"),"Bearer test-only-api-key")
+            self.assertNotIn("test-only-api-key",request.data.decode("utf-8"))
+        finally:
+            skillgraph.EMAIL_PROVIDER,skillgraph.RESEND_API_KEY,skillgraph.RESEND_FROM,skillgraph.DEMO_EMAIL_MODE=previous
+
     def test_password_recovery_csrf_and_generic_response(self):
         self.register("resetflow")
         page=self.client.get("/forgot-password"); token=self.csrf(page)
         self.assertEqual(self.client.post("/forgot-password",data={"email":"resetflow@example.test"}).status_code,400)
-        known=self.client.post("/forgot-password",data={"csrf_token":token,"email":"resetflow@example.test"})
+        with patch.object(skillgraph,"send_email",return_value=(True,"Email sent.")):
+            known=self.client.post("/forgot-password",data={"csrf_token":token,"email":"resetflow@example.test"})
         self.assertEqual(known.status_code,302)
         known_page=self.client.get("/login")
         self.assertIn(b"If the account exists, a password reset email has been sent.",known_page.data)

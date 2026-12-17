@@ -42,13 +42,13 @@ python app.py
 
 Open http://127.0.0.1:5000/healthz. A connected app returns `{"status":"ok","database":"postgres"}`. Startup initializes the schema and indexes without dropping existing tables or records. A database outage causes a clear startup error; it does not switch databases.
 
-## Mandatory email verification
+## Account access and email configuration
 
-New registrations create an unverified account and do not start an authenticated session. The app emails a single-use verification link that expires after 15 minutes; the raw token is not stored in the database. Login and every previously authenticated route reject unverified accounts. Existing accounts that already have `email_verified=1` keep working, including verified administrator accounts. The app uses the existing `email_tokens` table, adds no destructive migration, and preserves password-reset tokens and their 24-hour expiry.
+Registration uses email and password and signs the student in immediately; email delivery is not required to create or use an account. Passwords remain securely hashed. The legacy `email_verified` field and any old verification-token records are retained for database compatibility, but are no longer used to block access. Password recovery still sends a single-use, 24-hour reset link and requires an operational email sender.
 
-For local Gmail delivery, enable 2-Step Verification on the Google account, create a Google App Password, copy `.env.example` to `.env`, and set `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `APP_BASE_URL=http://127.0.0.1:5000`, and `DEMO_EMAIL_MODE=false`. Use the App Password, not your normal Gmail password. Never commit `.env`. If SMTP is temporarily unavailable, registration is retained as unverified; configure mail and use **Resend Verification Email** from the pending-verification page.
+For local Gmail password-recovery email, enable 2-Step Verification, create a Google App Password, copy `.env.example` to `.env`, and set `EMAIL_PROVIDER=smtp`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `APP_BASE_URL=http://127.0.0.1:5000`, and `DEMO_EMAIL_MODE=false`. Do not commit `.env`.
 
-On Render, set `APP_BASE_URL=https://skillgraphai.onrender.com` and configure `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER`, `SMTP_PASSWORD` (the Gmail App Password), `SMTP_FROM`, and `DEMO_EMAIL_MODE=false` alongside `DATABASE_URL`, `SKILLGRAPH_SECRET`, and `APP_ENV=production`. These values belong in Render’s private environment settings. Do not use the localhost URL in production.
+Render Free blocks outbound SMTP ports 465 and 587. To send password-reset messages from Render Free, configure an HTTPS email API provider such as Resend with `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, and a provider-approved `RESEND_FROM`. If you do not own a verified sender domain, email providers may restrict delivery to test recipients; reset-email delivery to other users then remains unavailable. Set `APP_BASE_URL=https://skillgraphai.onrender.com` in Render so reset links point to the deployed app. Keep all provider credentials in the host's private environment settings.
 
 ## Preserve and migrate existing SQLite records
 
@@ -68,7 +68,7 @@ Tests use a uniquely named temporary SQLite database and never connect to the Po
 python -m unittest discover -s tests -v
 ```
 
-The suite contains 27 regression checks covering explicit database selection/health, mandatory email verification, resend/expiry/single-use links, blocked unverified sessions, CSRF-protected registration and login, profile persistence, document ownership, upload and reanalysis flows, embedded-text PDFs, scanned PDFs and PNG/JPG OCR (using Tesseract), certificate field extraction, PostgreSQL schema translation and migration safeguards, deterministic SGRE scoring, progress-aware gap ordering, hypothetical career simulation without profile writes, CSV formula-injection handling, responsive navigation rules, and MLP feature construction. PostgreSQL DDL translation and migration safety are checked with isolated tests; the suite does not connect to or modify your configured PostgreSQL database. A real PostgreSQL smoke check is available at `/healthz` when the locally configured database is running.
+The suite contains 26 regression checks covering explicit database selection/health, email-independent registration and login, password recovery, CSRF-protected authentication, profile persistence, document ownership, upload and reanalysis flows, embedded-text PDFs, scanned PDFs and PNG/JPG OCR (using Tesseract), certificate field extraction, PostgreSQL schema translation and migration safeguards, deterministic SGRE scoring, progress-aware gap ordering, hypothetical career simulation without profile writes, CSV formula-injection handling, responsive navigation rules, and MLP feature construction. PostgreSQL DDL translation and migration safety are checked with isolated tests; the suite does not connect to or modify your configured PostgreSQL database. A real PostgreSQL smoke check is available at `/healthz` when the locally configured database is running.
 
 ## Document intelligence and SGRE
 
@@ -107,10 +107,12 @@ Set these production environment variables in the hosting dashboard:
 - `SKILLGRAPH_SECRET`: a newly generated random value of at least 32 characters.
 - `APP_ENV`: `production` (enables secure session cookies).
 - `SPACY_MODEL`: `en_core_web_sm` (optional NLP model; install it in the build environment if required).
-- `APP_BASE_URL`: `https://skillgraphai.onrender.com` (used to create verification and password-reset links).
+- `APP_BASE_URL`: `https://skillgraphai.onrender.com` (used to create password-reset links).
 - `SMTP_HOST`: `smtp.gmail.com`; `SMTP_PORT`: `465`.
 - `SMTP_USER` and `SMTP_FROM`: the Gmail sender address.
-- `SMTP_PASSWORD`: a Google App Password.
+- `SMTP_PASSWORD`: a Google App Password (local SMTP only).
+- `EMAIL_PROVIDER`: `resend` for Render Free; `smtp` for local Gmail.
+- `RESEND_API_KEY` and `RESEND_FROM`: Resend key and verified sender for Render.
 - `DEMO_EMAIL_MODE`: `false` (never enable demo mail in production).
 
 The repository includes `Procfile` for Gunicorn and `/healthz` for a database connectivity check. The database schema is created on app startup. Do not run the SQLite migration utility against Neon unless the Neon application schema is empty and you have a backup; it refuses to import into populated target tables.
