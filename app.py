@@ -71,7 +71,7 @@ app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
 # Render instances, use a shared proxy or Redis-backed rate limiter.
 _auth_rate_buckets = defaultdict(deque)
 _auth_rate_lock = threading.Lock()
-_auth_rate_rules = {"login": (10, 60), "register": (8, 3600), "forgot_password": (5, 3600)}
+_auth_rate_rules = {"login": (10, 60), "register": (8, 3600), "forgot_password": (5, 3600), "resend_verification": (5, 3600)}
 
 @app.before_request
 def throttle_account_routes():
@@ -89,6 +89,23 @@ def throttle_account_routes():
             app.logger.warning("Account endpoint rate limit reached: endpoint=%s", request.endpoint)
             return "Too many attempts. Please wait and try again.", 429, {"Retry-After": str(window)}
         events.append(now)
+    return None
+
+@app.before_request
+def enforce_verified_session():
+    uid=session.get("user_id")
+    allowed={"static","logout","verify_email","verification_pending","resend_verification","login","register","forgot_password","reset_password","healthz"}
+    if not uid or request.endpoint in allowed:
+        return None
+    user=current_user()
+    if user and not user["email_verified"]:
+        email=user["email"]
+        session.clear()
+        session["verification_email"]=email
+        flash("Please verify your email before using SkillGraph AI.","warning")
+        return redirect(url_for("verification_pending"))
+    if not user:
+        session.clear()
     return None
 
 def csrf_field():
@@ -121,6 +138,7 @@ SMTP_FROM = os.environ.get("SMTP_FROM", SMTP_USER)
 APP_BASE_URL = os.environ.get("APP_BASE_URL", "http://127.0.0.1:5000").rstrip("/")
 DEMO_EMAIL_MODE = os.environ.get("DEMO_EMAIL_MODE", "false").lower() in {"1","true","yes","on"}
 TOKEN_HOURS = 24
+VERIFICATION_MINUTES = 15
 SKILL_ALIASES = {
     "python":"Python","java":"Java","javascript":"JavaScript","js":"JavaScript",
     "html":"HTML","css":"CSS","react":"React","node":"Node.js","nodejs":"Node.js",
@@ -144,6 +162,8 @@ class PostgresCursor:
         if self._pending is not None:
             row=self._pending; self._pending=None; return row
         return self._cursor.fetchone()
+    @property
+    def rowcount(self): return self._cursor.rowcount
     def fetchall(self):
         rows=self._cursor.fetchall()
         if self._pending is not None: rows=[self._pending]+rows; self._pending=None
@@ -277,28 +297,39 @@ def globals():
 def make_token():
     return secrets.token_urlsafe(48)
 
-def create_email_token(uid, token_type):
+def create_email_token(uid, token_type, lifetime=None, hash_token=False):
     token = make_token()
-    expires = datetime.now() + timedelta(hours=TOKEN_HOURS)
+    now = datetime.now()
+    expires = now + (lifetime or timedelta(hours=TOKEN_HOURS))
+    stored_token = hashlib.sha256(token.encode("utf-8")).hexdigest() if hash_token else token
     c = db()
     c.execute("UPDATE email_tokens SET used=1 WHERE user_id=? AND token_type=? AND used=0", (uid, token_type))
     c.execute(
-        "INSERT INTO email_tokens(user_id,token,token_type,expires_at,created_at) VALUES(?,?,?,?,?)",
-        (uid, token, token_type, expires.isoformat(), datetime.now().isoformat())
+        "INSERT INTO email_tokens(user_id,token,token_type,expires_at,used,created_at) VALUES(?,?,?,?,0,?)",
+        (uid, stored_token, token_type, expires.isoformat(), now.isoformat())
     )
     c.commit()
     c.close()
     return token
 
+
+def send_verification_email(user_id, name, email):
+    token = create_email_token(user_id, "verify", timedelta(minutes=VERIFICATION_MINUTES), hash_token=True)
+    link = f"{APP_BASE_URL}/verify-email/{token}"
+    body = f"""Hi {name},
+
+Please verify your SkillGraph AI email address using this secure link:
+{link}
+
+This single-use link expires in {VERIFICATION_MINUTES} minutes. If you did not create this account, you can ignore this message.
+"""
+    return send_email(email, "Verify your SkillGraph AI email", body)
+
 def send_email(to_email, subject, body, html=None):
-    # Demo mode is useful for local presentations when SMTP is not configured.
+    # Never print message bodies: verification and reset links are bearer secrets.
     if DEMO_EMAIL_MODE:
-        print("\\n=== SKILLGRAPH DEMO EMAIL ===")
-        print("TO:", to_email)
-        print("SUBJECT:", subject)
-        print(body)
-        print("=== END DEMO EMAIL ===\\n")
-        return True, "Demo email printed in the terminal."
+        app.logger.warning("DEMO_EMAIL_MODE is enabled; outbound email is suppressed. Configure SMTP to deliver account links.")
+        return False, "Email delivery is disabled in demo mode."
 
     if not SMTP_USER or not SMTP_PASSWORD:
         return False, "SMTP is not configured. Set SMTP_USER and SMTP_PASSWORD."
@@ -683,17 +714,72 @@ def register():
             return redirect(url_for("register"))
         c=db()
         try:
-            cur=c.execute("INSERT INTO users(name,email,password,created_at,email_verified,verified_at) VALUES(?,?,?,?,1,?)",
-                      (name,email,hash_password(pw),datetime.now().isoformat(),datetime.now().isoformat()))
+            cur=c.execute("INSERT INTO users(name,email,password,created_at,email_verified,verified_at) VALUES(?,?,?,?,0,NULL)",
+                      (name,email,hash_password(pw),datetime.now().isoformat()))
             uid=cur.lastrowid; c.execute("INSERT INTO profiles(user_id,updated_at) VALUES(?,?)",(uid,datetime.now().isoformat())); c.commit()
         except Exception as exc:
             if not isinstance(exc, sqlite3.IntegrityError) and exc.__class__.__name__ != "UniqueViolation": raise
             c.close(); flash("Email already registered. Try signing in or use password recovery.","danger"); return redirect(url_for("register"))
         c.close()
-        session.clear();session["user_id"]=uid
-        notify(uid,"Welcome to SkillGraph AI. Complete your profile to personalize career recommendations.")
-        return redirect(url_for("onboarding"))
+        session.clear(); session["verification_email"]=email
+        delivered,_message=send_verification_email(uid,name,email)
+        if delivered:
+            flash("Your account is ready. Check your inbox to verify your email before signing in.","success")
+        else:
+            app.logger.warning("Verification email delivery failed; the account remains pending verification.")
+            flash("Your account was created, but the email could not be sent. Use Resend Verification Email below after checking your mail settings.","warning")
+        return redirect(url_for("verification_pending"))
     return render_template("auth.html",mode="register")
+
+@app.route("/verification-pending")
+def verification_pending():
+    email=session.get("verification_email","")
+    return render_template("verification_pending.html",email=email,verification_minutes=VERIFICATION_MINUTES)
+
+@app.post("/resend-verification")
+def resend_verification():
+    email=request.form.get("email",session.get("verification_email","")).strip().lower()
+    if len(email)>254 or not re.fullmatch(r"[^@\s]{1,64}@[^@\s.]+(?:\.[^@\s.]+)+",email):
+        email=""
+    # Keep the response identical whether the account is missing, verified, or pending.
+    c=db(); user=c.execute("SELECT id,name,email,email_verified FROM users WHERE email=?",(email,)).fetchone() if email else None; c.close()
+    if user and not user["email_verified"]:
+        session.clear(); session["verification_email"]=user["email"]
+        delivered,_message=send_verification_email(user["id"],user["name"],user["email"])
+        if not delivered:
+            app.logger.warning("Resent verification email delivery failed; the account remains pending verification.")
+    else:
+        session["verification_email"]=email
+    flash("If that address has an unverified account, a new verification email has been sent.","success")
+    return redirect(url_for("verification_pending"))
+
+@app.get("/verify-email/<token>")
+def verify_email(token):
+    supplied_hash=hashlib.sha256(token.encode("utf-8")).hexdigest()
+    c=db(); row=c.execute("SELECT * FROM email_tokens WHERE token=? AND token_type='verify'",(supplied_hash,)).fetchone()
+    if not row:
+        c.close(); flash("This verification link is invalid. Request a new link to continue.","danger"); return redirect(url_for("verification_pending"))
+    user=c.execute("SELECT id,email,email_verified FROM users WHERE id=?",(row["user_id"],)).fetchone()
+    if not user:
+        c.close(); flash("This verification link is no longer valid. Request a new one.","danger"); return redirect(url_for("verification_pending"))
+    if user["email_verified"]:
+        c.close(); session["verification_email"]=user["email"]; flash("This email address has already been verified. You can sign in.","success"); return redirect(url_for("login"))
+    if row["used"]:
+        c.close(); session["verification_email"]=user["email"]; flash("This verification link is no longer active. Request a new one below.","warning"); return redirect(url_for("verification_pending"))
+    now=datetime.now()
+    try: expires=datetime.fromisoformat(row["expires_at"])
+    except (TypeError,ValueError): expires=now-timedelta(seconds=1)
+    if expires < now:
+        c.execute("UPDATE email_tokens SET used=1 WHERE id=? AND used=0",(row["id"],)); c.commit(); c.close()
+        session["verification_email"]=user["email"]; flash("That verification link has expired. Request a new one below.","warning"); return redirect(url_for("verification_pending"))
+    claimed=c.execute("UPDATE email_tokens SET used=1 WHERE id=? AND used=0 AND expires_at>?",(row["id"],now.isoformat()))
+    if claimed.rowcount != 1:
+        c.close(); session["verification_email"]=user["email"]; flash("This verification link has already been used or expired. Request a new one if needed.","warning"); return redirect(url_for("verification_pending"))
+    c.execute("UPDATE users SET email_verified=1,verified_at=? WHERE id=? AND email_verified=0",(now.isoformat(),user["id"]))
+    c.commit(); c.close()
+    session.pop("verification_email",None)
+    flash("Email verified successfully. You can now sign in.","success")
+    return redirect(url_for("login"))
 
 @app.route("/login",methods=["GET","POST"])
 def login():
@@ -701,15 +787,15 @@ def login():
         email=request.form.get("email","").strip().lower(); pw=request.form.get("password","")
         c=db(); u=c.execute("SELECT * FROM users WHERE email=?",(email,)).fetchone()
         if u and verify_password(u["password"],pw):
-            # Let accounts created by older builds sign in without an email activation step.
             if not u["email_verified"]:
-                c.execute("UPDATE users SET email_verified=1,verified_at=? WHERE id=?",(datetime.now().isoformat(),u["id"]))
+                c.close(); session.clear(); session["verification_email"]=u["email"]
+                flash("Verify your email before signing in. You can resend the link from this page.","warning")
+                return redirect(url_for("verification_pending"))
             c.execute("UPDATE users SET last_login=? WHERE id=?",(datetime.now().isoformat(),u["id"])); c.commit(); c.close()
             session.clear();session["user_id"]=u["id"]; log(u["id"],"Signed in")
             return redirect(url_for("admin" if u["role"]=="admin" else "dashboard"))
         c.close(); flash("Invalid email or password.","danger")
     return render_template("auth.html",mode="login")
-
 
 @app.route("/forgot-password",methods=["GET","POST"])
 def forgot_password():
@@ -1113,4 +1199,4 @@ def admin():
 init_db()
 
 if __name__=="__main__":
-    app.run(debug=False, host="127.0.0.1", port=int(os.environ.get("PORT", "5000")))
+    app.run(debug=False, host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "5000")))
