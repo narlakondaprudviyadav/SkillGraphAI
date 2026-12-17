@@ -5,9 +5,8 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script><link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
 </head><body>
 {% if logged_user %}
-<header class="topbar"><a class="brand" href="{{url_for('index')}}" aria-label="SkillGraph AI home"><span class="brandmark">S</span>SkillGraph <b>AI</b></a>
+<header class="topbar"><a class="brand" href="{{url_for('dashboard')}}" aria-label="SkillGraph AI dashboard"><span class="brandmark">S</span>SkillGraph <b>AI</b></a>
 <nav aria-label="Main navigation">
-<a href="{{url_for('dashboard')}}"{% if request.endpoint in ['dashboard','admin'] %} class="active" aria-current="page"{% endif %}>Dashboard</a>
 <a href="{{url_for('profile')}}"{% if request.endpoint in ['profile','onboarding'] %} class="active" aria-current="page"{% endif %}>Profile</a>
 <a href="{{url_for('analysis_page')}}"{% if request.endpoint == 'analysis_page' %} class="active" aria-current="page"{% endif %}>Analysis</a>
 <a href="{{url_for('roadmap')}}"{% if request.endpoint == 'roadmap' %} class="active" aria-current="page"{% endif %}>Roadmap</a>
