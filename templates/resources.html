@@ -1,1 +1,57 @@
-{% extends 'base.html' %}{% block title %}Resources · SkillGraph AI{% endblock %}{% block content %}<div class="page-head"><div><div class="eyebrow">LEARNING RESOURCE HUB</div><h1>Recommended Resources</h1><p>Explore resources aligned with your target role and skill gaps.</p></div></div><div class="resource-grid">{% for g in a.gaps[:8] %}<div class="resource-card"><span class="resource-icon">↗</span><h3>{{g.skill}}</h3><p>Focus area · Priority {{loop.index}}</p><a target="_blank" href="https://www.google.com/search?q={{(g.skill+' tutorial documentation')|urlencode}}">Explore learning →</a></div>{% endfor %}{% for r in a.recommendations[:4] %}<div class="resource-card"><span class="resource-icon">✦</span><h3>SGRE Suggestion</h3><p>{{r}}</p></div>{% endfor %}</div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Resources · SkillGraph AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">LEARNING RESOURCE HUB · {{ a.role }}</div>
+    <h1>Recommended Resources</h1>
+    <p>Learning links follow your highest-priority skill gaps for {{ a.role }}. Update your profile as you learn to refresh the recommendations.</p>
+  </div>
+  <div class="page-actions"><a class="btn secondary" href="{{ url_for('profile') }}">Update my skills</a><a class="btn ghost" href="{{ url_for('roadmap') }}">Open roadmap</a></div>
+</div>
+
+{% if not has_skill_data %}
+<div class="notice" role="status">Your profile has no saved skill levels yet. The skill list below starts from the role baseline, so it may be broad. Add your current proficiency on the <a href="{{ url_for('profile') }}">Profile page</a> for more personal recommendations.</div>
+{% endif %}
+
+<section class="panel">
+  <div class="section-title"><div><h2>Skill learning priorities</h2><p>Ranked by role importance, recorded proficiency, and your learning progress.</p></div></div>
+  {% if a.gaps %}
+  <div class="resource-grid">
+    {% for g in a.gaps[:8] %}
+    <article class="resource-card">
+      <span class="resource-icon" aria-hidden="true">↗</span>
+      <p class="resource-meta">Priority {{ loop.index }} · {{ g.level }}% recorded</p>
+      <h3>{{ g.skill }}</h3>
+      <p>{{ g.reason }}</p>
+      {% if g.prerequisites %}<p><b>Build on:</b> {{ g.prerequisites|join(', ') }}</p>{% endif %}
+      <a href="https://www.google.com/search?q={{ (g.skill ~ ' official documentation tutorial')|urlencode }}" target="_blank" rel="noopener noreferrer">Find learning material <span aria-hidden="true">↗</span></a>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">No role skill gaps are currently listed. Keep your profile and progress up to date to refresh this view.</div>
+  {% endif %}
+</section>
+
+{% if actions %}
+<section class="panel">
+  <div class="section-title"><div><h2>Career evidence ideas</h2><p>Distinct next steps from SGRE, separate from the skill learning links above.</p></div></div>
+  <div class="resource-grid">
+    {% for item in actions %}
+    <article class="resource-card action-card">
+      <span class="resource-icon" aria-hidden="true">✦</span>
+      <p class="resource-meta">{{ item.type }} suggestion</p>
+      <h3>{{ item.title }}</h3>
+      <p>{{ item.text }}</p>
+      {% if item.type == 'Project' %}
+      <a href="{{ url_for('profile') }}">Add project evidence <span aria-hidden="true">→</span></a>
+      {% else %}
+      <a href="https://www.google.com/search?q={{ (item.title ~ ' course')|urlencode }}" target="_blank" rel="noopener noreferrer">Explore this option <span aria-hidden="true">↗</span></a>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

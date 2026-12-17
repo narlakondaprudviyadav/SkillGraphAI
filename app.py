@@ -1015,7 +1015,16 @@ def update_progress(item_id):
 
 @app.route("/resources")
 @login_required
-def resources():return render_template("resources.html",a=analyze(session["user_id"]),roles=ROLES)
+def resources():
+    uid=session["user_id"]
+    a=analyze(uid)
+    c=db()
+    saved_skill_count=c.execute("SELECT COUNT(*) AS n FROM skills WHERE user_id=?",(uid,)).fetchone()["n"]
+    c.close()
+    # Skill recommendations are already represented by the ranked learning cards.
+    # Keep only the distinct project/certification actions here to avoid duplicates.
+    actions=[item for item in a["recommendations"] if item.get("type") in {"Project","Certification"}]
+    return render_template("resources.html",a=a,actions=actions,has_skill_data=saved_skill_count>0,roles=ROLES)
 
 @app.route("/simulation",methods=["GET","POST"])
 @login_required

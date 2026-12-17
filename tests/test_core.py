@@ -212,6 +212,23 @@ class SkillGraphCoreTests(unittest.TestCase):
             self.assertIn(label,dashboard.data)
         self.assertEqual(self.client.get("/admin").status_code,403)
 
+    def test_resources_render_distinct_readable_suggestions_and_profile_guidance(self):
+        self.register("resources")
+        page=self.client.get("/resources")
+        self.assertEqual(page.status_code,200)
+        self.assertIn(b"Your profile has no saved skill levels yet",page.data)
+        self.assertIn(b"Skill learning priorities",page.data)
+        self.assertIn(b"Career evidence ideas",page.data)
+        self.assertIn(b"Flask REST API",page.data)
+        self.assertNotIn(b"SGRE Suggestion",page.data)
+        self.assertNotIn(b"{'type':",page.data)
+        profile=self.client.get("/profile")
+        token=self.csrf(profile)
+        self.client.post("/profile/skill",data={"csrf_token":token,"name":"Data Structures","level":"75"})
+        personalized=self.client.get("/resources")
+        self.assertNotIn(b"Your profile has no saved skill levels yet",personalized.data)
+        self.assertNotIn(b"Data Structures is required for Python Developer",personalized.data)
+
     def test_landing_counts_and_mobile_navigation_are_consistent(self):
         landing=self.client.get("/")
         self.assertEqual(landing.status_code,200)
