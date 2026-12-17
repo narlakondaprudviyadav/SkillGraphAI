@@ -1,4 +1,4 @@
-import os, re, sqlite3, hashlib, secrets, json, csv, io, shutil, unicodedata, hmac, time, threading
+import os, re, sqlite3, hashlib, secrets, json, csv, io, shutil, unicodedata, hmac, time, threading, base64
 from collections import defaultdict, deque
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -202,7 +202,7 @@ def init_db():
     c=db()
     c.executescript("""
     CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,email TEXT UNIQUE NOT NULL,password TEXT NOT NULL,role TEXT DEFAULT 'student',created_at TEXT NOT NULL,last_login TEXT,email_verified INTEGER DEFAULT 0,verified_at TEXT);
-    CREATE TABLE IF NOT EXISTS profiles(user_id INTEGER PRIMARY KEY,phone TEXT,location TEXT,college TEXT,branch TEXT,year TEXT,cgpa REAL DEFAULT 0,bio TEXT,target_role TEXT,career_interest TEXT,linkedin TEXT,github TEXT,portfolio TEXT,updated_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE);
+    CREATE TABLE IF NOT EXISTS profiles(user_id INTEGER PRIMARY KEY,phone TEXT,location TEXT,college TEXT,branch TEXT,year TEXT,cgpa REAL DEFAULT 0,bio TEXT,target_role TEXT,career_interest TEXT,linkedin TEXT,github TEXT,portfolio TEXT,avatar_data TEXT,updated_at TEXT NOT NULL,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE);
     CREATE TABLE IF NOT EXISTS education(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,degree TEXT,institution TEXT,year TEXT,score TEXT,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE);
     CREATE TABLE IF NOT EXISTS skills(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,name TEXT,level INTEGER DEFAULT 50,source TEXT DEFAULT 'manual',FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE);
     CREATE TABLE IF NOT EXISTS projects(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,title TEXT,description TEXT,tech_stack TEXT,status TEXT DEFAULT 'Completed',link TEXT,FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE);
@@ -218,7 +218,7 @@ def init_db():
     """)
     # Migration-safe additions
     for table,col,definition in [
-        ("skills","source","TEXT DEFAULT 'manual'"),("documents","size","INTEGER DEFAULT 0"),("documents","checksum","TEXT"),
+        ("profiles","avatar_data","TEXT"),("skills","source","TEXT DEFAULT 'manual'"),("documents","size","INTEGER DEFAULT 0"),("documents","checksum","TEXT"),
         ("documents","extracted_data","TEXT DEFAULT '{}'"),("documents","confirmed_at","TEXT"),("documents","extraction_method","TEXT DEFAULT 'none'"),
         ("progress","due_date","TEXT"),("users","last_login","TEXT"),("users","email_verified","INTEGER DEFAULT 0"),("users","verified_at","TEXT"),
         ("internships","source_document_id","INTEGER")
@@ -266,8 +266,12 @@ def globals():
     u=current_user()
     unread=0
     if u:
-        c=db(); unread=c.execute("SELECT COUNT(*) n FROM notifications WHERE user_id=? AND is_read=0",(u["id"],)).fetchone()["n"]; c.close()
-    return {"logged_user":u,"unread":unread}
+        c=db(); unread=c.execute("SELECT COUNT(*) n FROM notifications WHERE user_id=? AND is_read=0",(u["id"],)).fetchone()["n"]
+        avatar=c.execute("SELECT avatar_data FROM profiles WHERE user_id=?",(u["id"],)).fetchone()
+        c.close()
+    else:
+        avatar=None
+    return {"logged_user":u,"unread":unread,"avatar_data":avatar["avatar_data"] if avatar else None}
 
 
 def make_token():
@@ -760,7 +764,36 @@ def profile():
     c=db()
     p=c.execute("SELECT * FROM profiles WHERE user_id=?",(uid,)).fetchone()
     edu=c.execute("SELECT * FROM education WHERE user_id=?",(uid,)).fetchall(); projects=c.execute("SELECT * FROM projects WHERE user_id=?",(uid,)).fetchall(); ints=c.execute("SELECT * FROM internships WHERE user_id=?",(uid,)).fetchall()
-    c.close(); return render_template("profile.html",profile=p,education=edu,skills=skills_for(uid),projects=projects,internships=ints,roles=list(ROLES),completion=profile_complete(uid),internship_prefill=internship_prefill(uid,request.args.get("internship_document_id",type=int)))
+    c.close(); return render_template("profile.html",profile=p,education=edu,skills=skills_for(uid),projects=projects,internships=ints,roles=list(ROLES),completion=profile_complete(uid),internship_prefill=internship_prefill(uid,request.args.get("internship_document_id",type=int)),editing=request.args.get("edit") == "1")
+
+@app.post("/profile/avatar")
+@login_required
+def profile_avatar():
+    upload=request.files.get("avatar")
+    if not upload or not upload.filename:
+        flash("Choose a profile image first.","warning"); return redirect(url_for("profile"))
+    raw=upload.read(2*1024*1024+1)
+    if len(raw)>2*1024*1024:
+        flash("Profile images must be 2 MB or smaller.","danger"); return redirect(url_for("profile"))
+    if Image is None:
+        flash("Image support is unavailable. Install Pillow and try again.","danger"); return redirect(url_for("profile"))
+    try:
+        image=Image.open(io.BytesIO(raw))
+        if image.format not in {"JPEG","PNG","WEBP"} or image.width*image.height>20_000_000:
+            raise ValueError("unsupported image")
+        image=image.convert("RGB"); image.thumbnail((512,512))
+        output=io.BytesIO(); image.save(output,format="JPEG",quality=86,optimize=True)
+    except Exception:
+        flash("Use a valid JPG, PNG, or WebP image.","danger"); return redirect(url_for("profile"))
+    data="data:image/jpeg;base64,"+base64.b64encode(output.getvalue()).decode("ascii")
+    c=db(); c.execute("UPDATE profiles SET avatar_data=?,updated_at=? WHERE user_id=?",(data,datetime.now().isoformat(),session["user_id"])); c.commit(); c.close()
+    log(session["user_id"],"Updated profile photo"); flash("Profile photo updated.","success"); return redirect(url_for("profile"))
+
+@app.post("/profile/avatar/remove")
+@login_required
+def remove_profile_avatar():
+    c=db(); c.execute("UPDATE profiles SET avatar_data=NULL,updated_at=? WHERE user_id=?",(datetime.now().isoformat(),session["user_id"])); c.commit(); c.close()
+    flash("Profile photo removed.","success"); return redirect(url_for("profile"))
 
 @app.post("/profile/education")
 @login_required

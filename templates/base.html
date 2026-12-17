@@ -7,7 +7,6 @@
 {% if logged_user %}
 <header class="topbar"><a class="brand" href="{{url_for('dashboard')}}" aria-label="SkillGraph AI dashboard"><span class="brandmark">S</span>SkillGraph <b>AI</b></a>
 <nav aria-label="Main navigation">
-<a href="{{url_for('profile')}}"{% if request.endpoint in ['profile','onboarding'] %} class="active" aria-current="page"{% endif %}>Profile</a>
 <a href="{{url_for('analysis_page')}}"{% if request.endpoint == 'analysis_page' %} class="active" aria-current="page"{% endif %}>Analysis</a>
 <a href="{{url_for('roadmap')}}"{% if request.endpoint == 'roadmap' %} class="active" aria-current="page"{% endif %}>Roadmap</a>
 <a href="{{url_for('resources')}}"{% if request.endpoint == 'resources' %} class="active" aria-current="page"{% endif %}>Resources</a>
@@ -16,7 +15,7 @@
 <a href="{{url_for('documents')}}"{% if request.endpoint == 'documents' %} class="active" aria-current="page"{% endif %}>Documents</a>
 <a href="{{url_for('progress')}}"{% if request.endpoint == 'progress' %} class="active" aria-current="page"{% endif %}>Progress</a>
 <a href="{{url_for('goals')}}"{% if request.endpoint == 'goals' %} class="active" aria-current="page"{% endif %}>Goals</a></nav>
-<div class="top-actions"><a class="bell" href="{{url_for('notifications')}}">🔔{% if unread %}<i>{{unread}}</i>{% endif %}</a><a class="avatar" href="{{url_for('profile')}}">{{logged_user['name'][0]|upper}}</a><form method="post" action="{{url_for('logout')}}" class="logout-form">{{ csrf_field() }}<button class="logout">Logout</button></form></div></header>
+<div class="top-actions"><a class="bell" href="{{url_for('notifications')}}" aria-label="Notifications">🔔{% if unread %}<i>{{unread}}</i>{% endif %}</a><details class="account-menu"><summary class="avatar" aria-label="Open account menu">{% if avatar_data %}<img src="{{avatar_data}}" alt="">{% else %}{{logged_user['name'][0]|upper}}{% endif %}</summary><div class="account-dropdown"><span class="account-name">{{logged_user['name']}}</span><a href="{{url_for('profile')}}">My Profile</a><form method="post" action="{{url_for('logout')}}" class="logout-form">{{ csrf_field() }}<button class="logout">Logout</button></form></div></details></div></header>
 {% endif %}
 <main class="{% if logged_user %}app-main{% else %}public-main{% endif %}">
 {% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="toast {{category}}">{{message}}</div>{% endfor %}{% endwith %}
