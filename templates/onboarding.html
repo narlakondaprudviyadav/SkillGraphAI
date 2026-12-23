@@ -1,1 +1,23 @@
-{% extends 'base.html' %}{% block title %}Build Profile · SkillGraph AI{% endblock %}{% block content %}<div class="page-head"><div><div class="eyebrow">STEP 01 · PROFILE FOUNDATION</div><h1>Build your career profile</h1><p>Enter enough context for SkillGraph to understand your current state and target.</p></div></div><form class="panel form-grid" method="post">{{ csrf_field() }}<h2>Personal & Academic Details</h2><label>Phone<input name="phone"></label><label>Location<input name="location" placeholder="City, State"></label><label>College / University<input name="college"></label><label>Branch<input name="branch" value="CSE"></label><label>Academic Year<input name="year" placeholder="2024-2028"></label><label>CGPA<input name="cgpa" type="number" min="0" max="10" step=".01" placeholder="9.57"></label><label>Target Career Role<select name="target_role">{% for r in roles %}<option>{{r}}</option>{% endfor %}</select></label><label>Career Interests<input name="career_interest" placeholder="Web Development, AI, Data Science"></label><label class="full">Professional Summary<textarea name="bio" rows="4"></textarea></label><h2 class="full">Professional Links</h2><label>LinkedIn<input name="linkedin"></label><label>GitHub<input name="github"></label><label class="full">Portfolio<input name="portfolio"></label><div class="full"><button class="btn primary">Save Profile & Open Dashboard →</button></div></form>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Build Profile · SkillGraph AI{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">STEP 01 · PROFILE FOUNDATION</div><h1>Build your career profile</h1><p>Add your own information when you’re ready. Examples are only hints and won’t be saved.</p></div></div>
+<form class="panel form-grid" method="post">
+  {{ csrf_field() }}
+  <h2 class="full">Personal & Academic Details</h2>
+  <label>Phone<input name="phone" autocomplete="tel" placeholder="Example: +1 555 010 2040"></label>
+  <label>Location<input name="location" autocomplete="address-level2" placeholder="Example: City, State"></label>
+  <label>College / University<input name="college" placeholder="Example: North Valley University"></label>
+  <label>Branch<input name="branch" placeholder="Example: Computer Science"></label>
+  <label>Academic Year<input name="year" placeholder="Example: 2023–2027"></label>
+  <label>CGPA<input name="cgpa" type="number" min="0" max="10" step=".01" placeholder="Example: 8.5"></label>
+  <label>Target Career Role<select name="target_role"><option value="" selected>Choose a role (optional)</option>{% for r in roles %}<option value="{{r}}">{{r}}</option>{% endfor %}</select></label>
+  <label>Career Interests<input name="career_interest" placeholder="Example: data analysis, web development"></label>
+  <label class="full">Professional Summary<textarea name="bio" rows="4" placeholder="Example: Student interested in building practical software projects."></textarea></label>
+  <h2 class="full">Professional Links</h2>
+  <label>LinkedIn<input name="linkedin" type="url" placeholder="Example: https://linkedin.com/in/your-name"></label>
+  <label>GitHub<input name="github" type="url" placeholder="Example: https://github.com/your-name"></label>
+  <label class="full">Portfolio<input name="portfolio" type="url" placeholder="Example: https://your-portfolio.example"></label>
+  <div class="full"><button class="btn primary">Save Profile & Open Dashboard →</button></div>
+</form>
+{% endblock %}

@@ -729,7 +729,7 @@ def save_profile(form,uid):
     vals=[form.get(x,"").strip() for x in fields]
     try:vals[5]=max(0,min(float(vals[5] or 0),10))
     except:vals[5]=0
-    if vals[7] not in ROLES: vals[7]="Python Developer"
+    if vals[7] not in ROLES: vals[7]=""
     c=db(); c.execute("""UPDATE profiles SET phone=?,location=?,college=?,branch=?,year=?,cgpa=?,bio=?,target_role=?,career_interest=?,linkedin=?,github=?,portfolio=?,updated_at=? WHERE user_id=?""",
         (*vals,datetime.now().isoformat(),uid)); c.commit(); c.close(); log(uid,"Updated career profile")
 
